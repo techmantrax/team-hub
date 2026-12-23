@@ -29,8 +29,17 @@ If GitHub can't be reached, sign-in is refused (fail closed). Profile fields are
 ## D6. Two roles: Admin and Member
 Admins can change roles. Bootstrap admins are re-made admin on every sign-in. A change that would leave no active admin is refused (`409 LAST_ADMIN`). The check runs after the write and undoes it, so two admins demoting each other at the same moment can't both succeed. Admin pages answer 404 to members.
 
-## D7. Background jobs on Inngest (from M3)
-Vercel has no always-on worker. Webhooks store the event, hand it to Inngest and return right away. Inngest runs the work with retries. Large first imports are split into one step per page. A Vercel Cron catch-up sync fixes anything a missed webhook left behind.
+## D7. Background jobs on Inngest
+Vercel has no always-on worker. The webhook route checks the signature, stores the delivery (the unique delivery ID drops duplicates; a redelivery is run again only if the first run never finished), hands it to Inngest and returns 202.
+
+Inngest runs these jobs:
+- **`github-webhook`:** 5 retries.
+- **`repo-import`:** one run at a time per repo. Each page of 100 issues or comments is its own retried step. Imports are full, or cover changes since a date.
+- **`nightly-catch-up`:** at 02:00 IST it re-reads what changed since each repo's last good sync, minus an hour of overlap.
+
+Every write of GitHub data goes through one function per type (`applyIssue`, `applyComment`). Newest `updated_at` wins, so replays, retries and out-of-order deliveries are harmless.
+
+With no Inngest variables, jobs run inline. This is for local work only, and it is logged as an error on Vercel production.
 
 ## D8. Documents in Vercel Blob (from M5)
 The browser uploads directly with a short-lived token. Each re-upload is a new version record that points at its own blob.

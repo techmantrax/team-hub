@@ -10,8 +10,8 @@ An internal workspace for the team: projects linked to GitHub repos, two-way Git
 |---|---|---|
 | M1 Skeleton | GitHub sign-in limited to org members, Admin/Member roles, People page, health checks, CI | done |
 | M2 People + projects | Sync org members and teams, projects, link repos, create status labels | done |
-| M3 Inbound sync | Import issues, webhooks through Inngest, sync log | next |
-| M4 Outbound + board | Edit issues here and write them to GitHub, board, person view, sync status screen | |
+| M3 Inbound sync | Import issues, webhooks through Inngest, sync log | done |
+| M4 Outbound + board | Edit issues here and write them to GitHub, board, person view, sync status screen | next |
 | M5 Documents | Upload, versions, timeline (Vercel Blob) | |
 | M6 Wiki | Page tree, editor, versions, edit lock | |
 | M7 Go-live | Vercel prod, Atlas backups, alerts, security check | |
@@ -78,7 +78,8 @@ src/server/         all business logic
   people/           people, roles, who may sign in, people/team sync
   projects/         projects and linked repos
   issues/           board columns <-> GitHub status labels
-  sync/             sync log (every sync attempt, kept 90 days)
+  sync/             sync log, issue import, webhook receive/process
+  jobs/             Inngest client, functions, and dispatch (inline when Inngest isn't configured)
 src/proxy.ts        signed-out redirect only; real checks live in src/server/auth
 tests/              Vitest
 docs/               GitHub App setup, decisions

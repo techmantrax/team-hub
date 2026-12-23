@@ -21,7 +21,9 @@ GitHub → **Settings → Developer settings → GitHub Apps → New GitHub App*
 | Expire user authorization tokens | On | On |
 | Request user authorization (OAuth) during installation | Off | Off |
 | Enable Device Flow | Off | Off |
-| Webhook → Active | **Off for now** (turned on in M3) | **Off for now** |
+| Webhook → Active | On | On |
+| Webhook URL | your smee.io channel URL (see below) | `https://<your-domain>/api/github/webhook` |
+| Webhook secret | same value as `GITHUB_WEBHOOK_SECRET` | same value as `GITHUB_WEBHOOK_SECRET` |
 
 ### Permissions
 
@@ -31,6 +33,10 @@ GitHub → **Settings → Developer settings → GitHub Apps → New GitHub App*
 | Repository | Issues | Read and write | Issue sync (M3/M4) |
 | Organization | Members | Read-only | Sign-in check: is this person in the org? Team sync (M2) |
 | Account | Email addresses | Read-only | Sign-in needs the person's email |
+
+### Subscribe to events
+
+Tick **Issues**, **Issue comment**, **Label**, **Repository**, **Member**, **Membership**, **Organization** and **Team**. The app always receives installation events, so there's nothing to tick for those.
 
 **Where can this GitHub App be installed?** → *Only on this account*. This works only when the app owner is also the org; read the note above.
 
@@ -68,3 +74,20 @@ Put your GitHub login in `BOOTSTRAP_ADMIN_LOGINS`. A bootstrap admin can always 
 ## Testing without an org
 
 Leave `GITHUB_ORG` empty. Only people in `BOOTSTRAP_ADMIN_LOGINS` can sign in, and no installation is needed.
+
+## Webhooks on your laptop
+
+GitHub can't reach `localhost`, so a free smee.io channel forwards webhooks to it:
+
+1. Open https://smee.io and click **Start a new channel**. Put that URL in the dev app's **Webhook URL**.
+2. Run the forwarder while you work:
+
+```sh
+npx smee-client --url https://smee.io/<your-channel> --target http://localhost:3000/api/github/webhook
+```
+
+Background jobs: with no Inngest variables, jobs run inline. To try the real queue locally, run the Inngest dev server and set `INNGEST_DEV=1`:
+
+```sh
+npx inngest-cli@latest dev -u http://localhost:3000/api/inngest
+```

@@ -14,7 +14,9 @@
   "dependencies": {
     "@octokit/app": "^16.1.5",
     "@octokit/plugin-paginate-rest": "^16.0.0",
+    "@octokit/webhooks-methods": "^6.0.0",
     "better-auth": "^1.7.31",
+    "inngest": "^4.28.1",
     "mongodb": "~7.9",
     "mongoose": "^9.13.6",
     "next": "16.5.3",

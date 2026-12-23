@@ -2,6 +2,7 @@ import { isValidObjectId } from "mongoose";
 import { z } from "zod";
 import type { GitHubGateway, GhRepo } from "@/server/github/gateway";
 import { AppError } from "@/server/http/errors";
+import { getIssueModel } from "@/server/issues/issue.model";
 import { STATUS_LABELS } from "@/server/issues/status";
 import { logger, type Logger } from "@/server/log/logger";
 import type { Person } from "@/server/people/people.service";
@@ -225,6 +226,8 @@ export async function linkRepo(
     { upsert: true, returnDocument: "after", lean: true },
   );
   if (!doc) throw new Error("Repo upsert returned nothing");
+  // Issues already imported for this repo (e.g. it was linked before) move with it.
+  await (await getIssueModel()).updateMany({ repoId: doc._id }, { $set: { projectId: project._id } });
   log.info({ event: "repo_linked", actor_id: actor.id, project_id: projectId, repo: visible.fullName }, "repo linked");
 
   await ensureStatusLabels(toRepo(doc as WithId<RepoDoc>), gh, actor.id, log);
@@ -274,6 +277,7 @@ export async function unlinkRepo(actor: Person, projectId: string, repoId: strin
     ? await Repos.updateOne({ _id: repoId, projectId }, { $set: { projectId: null, updatedBy: actor.id } })
     : { matchedCount: 0 };
   if (result.matchedCount === 0) throw new AppError(404, "NOT_FOUND", "Repo is not linked to this project.");
+  await (await getIssueModel()).updateMany({ repoId }, { $set: { projectId: null } });
   log.info({ event: "repo_unlinked", actor_id: actor.id, project_id: projectId, repo_id: repoId }, "repo unlinked");
 }
 

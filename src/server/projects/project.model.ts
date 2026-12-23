@@ -32,6 +32,7 @@ const repoSchema = new Schema(
     labelsReadyAt: { type: Date, default: null },
     syncState: { type: String, enum: ["not_started", "importing", "ok", "failed"], default: "not_started" },
     lastSyncedAt: { type: Date, default: null },
+    lastWebhookAt: { type: Date, default: null },
     ...auditFields,
   },
   { collection: "repos", timestamps: true },

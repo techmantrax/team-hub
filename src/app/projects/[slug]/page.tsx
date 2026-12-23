@@ -6,6 +6,7 @@ import { ProjectNav } from "@/components/project-nav";
 import {
   archiveProjectAction,
   linkRepoAction,
+  resyncRepoAction,
   unlinkRepoAction,
   updateProjectAction,
 } from "@/app/projects/actions";
@@ -21,6 +22,14 @@ import {
   type Project,
 } from "@/server/projects/projects.service";
 import { loadOr404 } from "@/server/http/not-found";
+import { formatDateTime } from "@/lib/format";
+
+const SYNC_STATE = {
+  not_started: "not imported yet",
+  importing: "importing…",
+  ok: "in sync",
+  failed: "last import failed (see Sync)",
+} as const;
 
 export default function ProjectPage({ params }: PageProps<"/projects/[slug]">) {
   return (
@@ -56,20 +65,42 @@ async function ProjectOverview({ params }: Pick<PageProps<"/projects/[slug]">, "
                     {repo.fullName}
                   </a>
                   <div className="text-zinc-500">
-                    {repo.isPrivate ? "Private" : "Public"} · labels {repo.labelsReady ? "ready" : "not set up"}
+                    {repo.isPrivate ? "Private" : "Public"} · labels {repo.labelsReady ? "ready" : "not set up"} ·{" "}
+                    {SYNC_STATE[repo.syncState]}
+                    {repo.lastSyncedAt ? `, last synced ${formatDateTime(repo.lastSyncedAt)}` : ""}
                   </div>
                 </div>
                 {isAdmin ? (
-                  <ActionForm
-                    action={unlinkRepoAction}
-                    submitLabel="Unlink"
-                    pendingLabel="Unlinking…"
-                    className="flex items-center gap-2"
-                    confirm={`Unlink ${repo.fullName} from ${project.name}? Its issues stay on GitHub.`}
-                  >
-                    <input type="hidden" name="projectId" value={project.id} />
-                    <input type="hidden" name="repoId" value={repo.id} />
-                  </ActionForm>
+                  <div className="flex items-center gap-2">
+                    <ActionForm
+                      action={resyncRepoAction}
+                      submitLabel="Sync"
+                      pendingLabel="Starting…"
+                      className="flex items-center gap-2"
+                    >
+                      <input type="hidden" name="repoId" value={repo.id} />
+                      <input type="hidden" name="since" value={repo.lastSyncedAt?.toISOString() ?? ""} />
+                    </ActionForm>
+                    <ActionForm
+                      action={resyncRepoAction}
+                      submitLabel="Full re-import"
+                      pendingLabel="Starting…"
+                      className="flex items-center gap-2"
+                    >
+                      <input type="hidden" name="repoId" value={repo.id} />
+                      <input type="hidden" name="full" value="true" />
+                    </ActionForm>
+                    <ActionForm
+                      action={unlinkRepoAction}
+                      submitLabel="Unlink"
+                      pendingLabel="Unlinking…"
+                      className="flex items-center gap-2"
+                      confirm={`Unlink ${repo.fullName} from ${project.name}? Its issues stay on GitHub.`}
+                    >
+                      <input type="hidden" name="projectId" value={project.id} />
+                      <input type="hidden" name="repoId" value={repo.id} />
+                    </ActionForm>
+                  </div>
                 ) : null}
               </li>
             ))}
@@ -124,7 +155,12 @@ async function LinkRepo({ actor, project }: { actor: Person; project: Project })
   }
 
   return (
-    <ActionForm action={linkRepoAction} submitLabel="Link repo" pendingLabel="Linking…" className="flex flex-wrap items-center gap-3">
+    <ActionForm
+      action={linkRepoAction}
+      submitLabel="Link repo"
+      pendingLabel="Linking…"
+      className="flex flex-wrap items-center gap-3"
+    >
       <input type="hidden" name="projectId" value={project.id} />
       <select name="repoGithubId" aria-label="Repository" className={`${inputClass} max-w-sm`} required defaultValue="">
         <option value="" disabled>

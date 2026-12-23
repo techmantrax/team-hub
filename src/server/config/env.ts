@@ -17,6 +17,11 @@ const envSchema = z.object({
   GITHUB_APP_ID: optionalText,
   GITHUB_APP_PRIVATE_KEY: optionalText.transform((value) => value?.replace(/\\n/g, "\n")),
   GITHUB_ORG: optionalText,
+  GITHUB_WEBHOOK_SECRET: optionalText,
+
+  INNGEST_EVENT_KEY: optionalText,
+  INNGEST_SIGNING_KEY: optionalText,
+  INNGEST_DEV: optionalText,
 
   BOOTSTRAP_ADMIN_LOGINS: z
     .string()
