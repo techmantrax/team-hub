@@ -16,7 +16,6 @@ Real values are never committed. Locally they live in `.env.local` (git-ignored;
 | `BOOTSTRAP_ADMIN_LOGINS` | yes, for the first sign-in | Comma-separated GitHub logins that are always allowed and always admin | You |
 | `DEV_AUTH_BYPASS` | no (default off) | `true` skips GitHub sign-in and acts as one local admin. **Refused when `VERCEL_ENV=production`.** For local work until sign-in is finished | You |
 | `DEV_AUTH_BYPASS_LOGIN` | no (default `dev-admin`) | Login shown for the bypass admin | You |
-| `GITHUB_APP_CLIENT_ID` / `GITHUB_APP_CLIENT_SECRET` note | | Optional while `DEV_AUTH_BYPASS=true`; required for real sign-in | |
 | `LOG_LEVEL` | no (default `info`) | `fatal` … `trace`, or `silent` | You |
 
 Coming in later milestones: `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY` (M3, background jobs), `GITHUB_WEBHOOK_SECRET` (M3), `BLOB_READ_WRITE_TOKEN` (M5, documents).
