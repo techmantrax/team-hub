@@ -19,6 +19,8 @@ const envSchema = z.object({
   GITHUB_ORG: optionalText,
   GITHUB_WEBHOOK_SECRET: optionalText,
 
+  BLOB_READ_WRITE_TOKEN: optionalText,
+
   INNGEST_EVENT_KEY: optionalText,
   INNGEST_SIGNING_KEY: optionalText,
   INNGEST_DEV: optionalText,

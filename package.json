@@ -15,6 +15,7 @@
     "@octokit/app": "^16.1.5",
     "@octokit/plugin-paginate-rest": "^16.0.0",
     "@octokit/webhooks-methods": "^6.0.0",
+    "@vercel/blob": "^3.0.1",
     "better-auth": "^1.7.31",
     "inngest": "^4.28.1",
     "mongodb": "~7.9",

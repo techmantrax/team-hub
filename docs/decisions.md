@@ -41,8 +41,15 @@ Every write of GitHub data goes through one function per type (`applyIssue`, `ap
 
 With no Inngest variables, jobs run inline. This is for local work only, and it is logged as an error on Vercel production.
 
-## D8. Documents in Vercel Blob (from M5)
-The browser uploads directly with a short-lived token. Each re-upload is a new version record that points at its own blob.
+## D8. Documents: private files, versions are never changed
+- **Storage:** files live in a **private** Vercel Blob store, or in `.data/uploads` for local work. There is no public URL. Every download goes through `GET /api/docs/versions/{id}`, which checks the person.
+- **Upload in two steps:**
+  1. The browser sends the file straight to storage. Vercel Blob gets a short-lived token, issued only for one path inside one project after the person is checked.
+  2. A server action records the version. It re-reads size and type from storage, never from the browser.
+- **Allowed files:** PDF, Office, OpenDocument, text, Markdown, CSV, PNG/JPEG/GIF/WebP and zip, up to 50 MB. HTML and SVG are refused because they can run script.
+- **Preview:** only PDF, images and plain text open inline. Everything else downloads, with `nosniff` set.
+- **Versions:** each re-upload is the next version number, taken from an atomic counter so two uploads at once never collide. Versions are never edited. They are the timeline.
+- **Permissions:** members can upload and rename. Only admins can move a document to the trash or restore it. Files are kept, so a restore is complete.
 
 ## D9. A repo belongs to at most one project
 This means an issue never shows on two boards. Linking a repo that is already in another project returns `409 REPO_ALREADY_LINKED`. Unlink it first. Linking also creates the three status labels. If that fails, the repo stays linked, and the failure shows on the Sync page and in the sync log.

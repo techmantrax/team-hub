@@ -15,7 +15,7 @@ export type ProjectTab = (typeof TABS)[number]["key"];
 export function ProjectNav({
   project,
   active,
-  available = ["overview", "board", "people"],
+  available = ["overview", "board", "people", "docs"],
 }: {
   project: Project;
   active: ProjectTab;
