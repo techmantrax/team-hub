@@ -62,6 +62,19 @@ export interface GitHubGateway {
   /** Issues (and PRs, which callers skip) updated since `since`, oldest update first. */
   listIssuesPage(owner: string, repo: string, page: number, since?: Date): Promise<Page<GhIssue>>;
   listCommentsPage(owner: string, repo: string, page: number, since?: Date): Promise<Page<GhComment>>;
+
+  // Writes. Each returns GitHub's resulting object so it can be applied to our copy.
+  createIssue(owner: string, repo: string, input: { title: string; body: string; labels: string[]; assignees: string[] }): Promise<GhIssue>;
+  updateIssue(
+    owner: string,
+    repo: string,
+    number: number,
+    input: { title?: string; body?: string; state?: "open" | "closed"; state_reason?: "completed" | "reopened"; assignees?: string[] },
+  ): Promise<GhIssue>;
+  addLabels(owner: string, repo: string, number: number, labels: string[]): Promise<void>;
+  removeLabel(owner: string, repo: string, number: number, label: string): Promise<void>;
+  getIssue(owner: string, repo: string, number: number): Promise<GhIssue>;
+  createComment(owner: string, repo: string, number: number, body: string): Promise<GhComment>;
 }
 
 export type GitHubConnection = { connected: true; gateway: GitHubGateway } | { connected: false; missing: string[] };
@@ -164,10 +177,68 @@ export function createOctokitGateway(org: string): GitHubGateway {
       });
       return { items: response.data as unknown as GhComment[], hasNext: hasNextPage(response.headers.link) };
     },
+
+    async createIssue(owner, repo, input) {
+      const { data } = await (await octokit()).request("POST /repos/{owner}/{repo}/issues", { owner, repo, ...input });
+      return data as unknown as GhIssue;
+    },
+
+    async updateIssue(owner, repo, number, input) {
+      const { data } = await (await octokit()).request("PATCH /repos/{owner}/{repo}/issues/{issue_number}", {
+        owner,
+        repo,
+        issue_number: number,
+        ...input,
+      });
+      return data as unknown as GhIssue;
+    },
+
+    async addLabels(owner, repo, number, labels) {
+      await (await octokit()).request("POST /repos/{owner}/{repo}/issues/{issue_number}/labels", {
+        owner,
+        repo,
+        issue_number: number,
+        labels,
+      });
+    },
+
+    async removeLabel(owner, repo, number, label) {
+      try {
+        await (await octokit()).request("DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}", {
+          owner,
+          repo,
+          issue_number: number,
+          name: label,
+        });
+      } catch (error) {
+        // 404: the label was already gone.
+        if (statusOf(error) !== 404) throw error;
+      }
+    },
+
+    async getIssue(owner, repo, number) {
+      const { data } = await (await octokit()).request("GET /repos/{owner}/{repo}/issues/{issue_number}", {
+        owner,
+        repo,
+        issue_number: number,
+      });
+      return data as unknown as GhIssue;
+    },
+
+    async createComment(owner, repo, number, body) {
+      const { data } = await (await octokit()).request("POST /repos/{owner}/{repo}/issues/{issue_number}/comments", {
+        owner,
+        repo,
+        issue_number: number,
+        body,
+      });
+      return data as unknown as GhComment;
+    },
   };
 }
 
 const PAGE_SIZE = 100;
+
 
 function hasNextPage(link: string | undefined): boolean {
   return Boolean(link && /rel="next"/.test(link));

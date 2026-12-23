@@ -11,8 +11,8 @@ An internal workspace for the team: projects linked to GitHub repos, two-way Git
 | M1 Skeleton | GitHub sign-in limited to org members, Admin/Member roles, People page, health checks, CI | done |
 | M2 People + projects | Sync org members and teams, projects, link repos, create status labels | done |
 | M3 Inbound sync | Import issues, webhooks through Inngest, sync log | done |
-| M4 Outbound + board | Edit issues here and write them to GitHub, board, person view, sync status screen | next |
-| M5 Documents | Upload, versions, timeline (Vercel Blob) | |
+| M4 Outbound + board | Edit issues here and write them to GitHub, board, person view, sync status screen | done |
+| M5 Documents | Upload, versions, timeline (Vercel Blob) | next |
 | M6 Wiki | Page tree, editor, versions, edit lock | |
 | M7 Go-live | Vercel prod, Atlas backups, alerts, security check | |
 

@@ -49,3 +49,13 @@ This means an issue never shows on two boards. Linking a repo that is already in
 
 ## D10. People sync never touches roles
 New org members are added as Members who haven't signed in yet. People who leave the org are marked inactive and kept, so their history still shows. Bootstrap admins and the dev bypass person are never deactivated. A login rename is followed through the GitHub ID.
+
+## D11. Writes go to GitHub first
+Creating, editing, moving, assigning and commenting all call GitHub first. GitHub's answer is then written to our copy through the same `applyIssue` used by import and webhooks. If GitHub refuses, nothing is saved here, the user sees `502 GITHUB_WRITE_FAILED`, and the failure goes to the sync log.
+
+Moving a card only adds or removes `status:` labels, so other labels on the issue are never touched. Done means closed, and moving a card out of Done reopens it.
+
+GitHub shows the app as the author of issues and comments written here, so the body ends with "Written in Team Hub by <name>". That line is plain text, not an @mention, so nobody gets pinged.
+
+## D12. The board shows open issues plus the last 14 days of Done
+Older closed issues stay in the database. They're found from GitHub or with search.

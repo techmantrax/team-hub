@@ -12,7 +12,15 @@ const TABS = [
 export type ProjectTab = (typeof TABS)[number]["key"];
 
 /** Project title, description and its tabs. Tabs for later milestones appear as they are built. */
-export function ProjectNav({ project, active, available = ["overview"] }: { project: Project; active: ProjectTab; available?: ProjectTab[] }) {
+export function ProjectNav({
+  project,
+  active,
+  available = ["overview", "board", "people"],
+}: {
+  project: Project;
+  active: ProjectTab;
+  available?: ProjectTab[];
+}) {
   return (
     <div className="space-y-4">
       <div>

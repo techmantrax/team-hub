@@ -70,6 +70,99 @@ export class FakeGitHub implements GitHubGateway {
     this.maybeFail("listCommentsPage");
     return this.pageOf(this.comments.get(`${owner}/${repoName}`) ?? [], page, since);
   }
+
+  // ----- writes: behave like GitHub, each write bumps updated_at -----
+
+  private clock = Date.parse("2026-12-10T00:00:00Z");
+  private nextId = 10_000;
+  private tick(): string {
+    this.clock += 1000;
+    return new Date(this.clock).toISOString();
+  }
+
+  private find(owner: string, repoName: string, number: number): GhIssue {
+    const issue = (this.issues.get(`${owner}/${repoName}`) ?? []).find((i) => i.number === number);
+    if (!issue) throw httpError(404, "Not Found");
+    return issue;
+  }
+
+  private assigneesFor(logins: string[]) {
+    return logins.map((login) => {
+      const member = this.members.find((m) => m.login === login);
+      return { id: member?.id ?? 0, login, avatar_url: member?.avatarUrl ?? null };
+    });
+  }
+
+  async createIssue(owner: string, repoName: string, input: { title: string; body: string; labels: string[]; assignees: string[] }) {
+    this.maybeFail("createIssue");
+    const key = `${owner}/${repoName}`;
+    const list = this.issues.get(key) ?? [];
+    this.issues.set(key, list);
+    const number = list.reduce((max, i) => Math.max(max, i.number), 0) + 1;
+    const now = this.tick();
+    const issue = ghIssue(this.nextId++, number, {
+      title: input.title,
+      body: input.body,
+      labels: input.labels.map((name) => ({ name, color: "ededed" })),
+      assignees: this.assigneesFor(input.assignees),
+      html_url: `https://github.com/${key}/issues/${number}`,
+      created_at: now,
+      updated_at: now,
+    });
+    list.push(issue);
+    return structuredClone(issue);
+  }
+
+  async updateIssue(
+    owner: string,
+    repoName: string,
+    number: number,
+    input: { title?: string; body?: string; state?: "open" | "closed"; state_reason?: string; assignees?: string[] },
+  ) {
+    this.maybeFail("updateIssue");
+    const issue = this.find(owner, repoName, number);
+    if (input.title !== undefined) issue.title = input.title;
+    if (input.body !== undefined) issue.body = input.body;
+    if (input.state) {
+      issue.state = input.state;
+      issue.state_reason = input.state_reason ?? null;
+      issue.closed_at = input.state === "closed" ? this.tick() : null;
+    }
+    if (input.assignees) issue.assignees = this.assigneesFor(input.assignees);
+    issue.updated_at = this.tick();
+    return structuredClone(issue);
+  }
+
+  async addLabels(owner: string, repoName: string, number: number, labels: string[]) {
+    this.maybeFail("addLabels");
+    const issue = this.find(owner, repoName, number);
+    for (const name of labels) issue.labels.push({ name, color: "ededed" });
+    issue.updated_at = this.tick();
+  }
+
+  async removeLabel(owner: string, repoName: string, number: number, label: string) {
+    this.maybeFail("removeLabel");
+    const issue = this.find(owner, repoName, number);
+    issue.labels = issue.labels.filter((l) => (typeof l === "string" ? l : l.name) !== label);
+    issue.updated_at = this.tick();
+  }
+
+  async getIssue(owner: string, repoName: string, number: number) {
+    this.maybeFail("getIssue");
+    return structuredClone(this.find(owner, repoName, number));
+  }
+
+  async createComment(owner: string, repoName: string, number: number, body: string) {
+    this.maybeFail("createComment");
+    const issue = this.find(owner, repoName, number);
+    const now = this.tick();
+    issue.comments = (issue.comments ?? 0) + 1;
+    issue.updated_at = now;
+    const comment = ghComment(this.nextId++, number, { body, created_at: now, updated_at: now });
+    const key = `${owner}/${repoName}`;
+    this.comments.set(key, [...(this.comments.get(key) ?? []), comment]);
+    return structuredClone(comment);
+  }
 }
 
 export function ghIssue(id: number, number: number, overrides: Partial<GhIssue> = {}): GhIssue {
