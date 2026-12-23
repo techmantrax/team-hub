@@ -1,0 +1,81 @@
+import { betterAuth } from "better-auth";
+import { mongodbAdapter } from "better-auth/adapters/mongodb";
+import { nextCookies } from "better-auth/next-js";
+import { ObjectId } from "mongodb";
+import { getEnv } from "@/server/config/env";
+import { getDb, getMongoClient } from "@/server/db/mongo";
+import { fetchGitHubUser, isOrgMember } from "@/server/github/app";
+import { logger } from "@/server/log/logger";
+import { recordSignIn } from "@/server/people/people.service";
+import { checkSignIn, type GitHubAccount } from "@/server/auth/sign-in-check";
+
+function userIdFilter(authUserId: string) {
+  return ObjectId.isValid(authUserId) ? { $in: [new ObjectId(authUserId), authUserId] } : authUserId;
+}
+
+async function findGitHubAccount(authUserId: string): Promise<GitHubAccount | null> {
+  const account = await getDb()
+    .collection("account")
+    .findOne({ providerId: "github", userId: userIdFilter(authUserId) });
+  if (!account) return null;
+  return { accountId: String(account.accountId), accessToken: (account.accessToken as string | undefined) ?? null };
+}
+
+async function clearAccountTokens(authUserId: string): Promise<void> {
+  await getDb()
+    .collection("account")
+    .updateMany(
+      { providerId: "github", userId: userIdFilter(authUserId) },
+      { $unset: { accessToken: "", refreshToken: "", idToken: "" } },
+    );
+}
+
+function createAuth() {
+  const env = getEnv();
+  return betterAuth({
+    appName: "Team Hub",
+    baseURL: env.BETTER_AUTH_URL,
+    secret: env.BETTER_AUTH_SECRET,
+    database: mongodbAdapter(getDb(), { client: getMongoClient() }),
+    socialProviders: {
+      github: {
+        clientId: env.GITHUB_APP_CLIENT_ID,
+        clientSecret: env.GITHUB_APP_CLIENT_SECRET,
+      },
+    },
+    session: {
+      expiresIn: 60 * 60 * 24 * 7,
+      updateAge: 60 * 60 * 24,
+    },
+    onAPIError: { errorURL: `${env.BETTER_AUTH_URL}/sign-in` },
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (session) => {
+            await checkSignIn(session.userId, {
+              findGitHubAccount,
+              clearAccountTokens,
+              fetchGitHubUser,
+              isOrgMember,
+              recordSignIn,
+              org: env.GITHUB_ORG,
+              bootstrapAdmins: env.BOOTSTRAP_ADMIN_LOGINS,
+              log: logger,
+            });
+          },
+        },
+      },
+    },
+    plugins: [nextCookies()],
+  });
+}
+
+export type Auth = ReturnType<typeof createAuth>;
+
+let auth: Auth | undefined;
+
+/** Built on first use so `next build` does not need secrets. */
+export function getAuth(): Auth {
+  if (!auth) auth = createAuth();
+  return auth;
+}
