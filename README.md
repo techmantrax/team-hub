@@ -13,8 +13,8 @@ An internal workspace for the team: projects linked to GitHub repos, two-way Git
 | M3 Inbound sync | Import issues, webhooks through Inngest, sync log | done |
 | M4 Outbound + board | Edit issues here and write them to GitHub, board, person view, sync status screen | done |
 | M5 Documents | Upload, versions, timeline (Vercel Blob) | done |
-| M6 Wiki | Page tree, editor, versions, edit lock | next |
-| M7 Go-live | Vercel prod, Atlas backups, alerts, security check | |
+| M6 Wiki | Page tree, editor, versions, edit lock | done |
+| M7 Go-live | Real GitHub sign-in, Vercel prod, Atlas backups, alerts, security check | next |
 
 ## Run it locally
 
@@ -80,6 +80,7 @@ src/server/         all business logic
   issues/           board columns <-> GitHub status labels
   sync/             sync log, issue import, webhook receive/process
   docs/             documents, versions, file rules, storage (Vercel Blob or local disk)
+  wiki/             wiki pages, versions, edit lock, content check
   jobs/             Inngest client, functions, and dispatch (inline when Inngest isn't configured)
 src/proxy.ts        signed-out redirect only; real checks live in src/server/auth
 tests/              Vitest

@@ -66,3 +66,12 @@ GitHub shows the app as the author of issues and comments written here, so the b
 
 ## D12. The board shows open issues plus the last 14 days of Done
 Older closed issues stay in the database. They're found from GitHub or with search.
+
+## D13. Wiki: one editor at a time, every save is a version
+- **Edit lock:** a page has one edit lock. It's taken when someone opens the editor and renewed every minute while it stays open. It's released on Save, on Cancel, or when the tab closes (`sendBeacon`). It expires on its own after 5 minutes without a renewal.
+- **Lock tokens:** each editor session gets its own lock token, so a late release from an older session can't drop a newer one. Admins can clear a lock someone left behind.
+- **Saving:** a save needs the lock and the version the editor started from. A compare-and-set on `currentVersion` means a stale save is refused (`409`), never merged.
+- **History:** restoring an old version adds a new version, so history is never rewritten.
+- **Content check:** pages are Tiptap JSON. The server re-parses each one with the editor's own schema, caps it at 512 KB, and allows only http(s)/mailto links.
+- **Sending content:** the editor sends the page as a JSON string. ProseMirror's attribute objects have no prototype, and server actions can't carry those as data.
+- **Delete and restore:** a page with sub-pages can't be deleted. Deleted pages go to an admin-only trash. A page restored after its parent is gone comes back at the top level.

@@ -1,6 +1,11 @@
 import { isValidObjectId, Types } from "mongoose";
 import { z } from "zod";
-import { getDocumentModel, getDocumentVersionModel, type DocumentDoc, type DocumentVersionDoc } from "@/server/docs/document.model";
+import {
+  getDocumentModel,
+  getDocumentVersionModel,
+  type DocumentDoc,
+  type DocumentVersionDoc,
+} from "@/server/docs/document.model";
 import { MAX_FILE_BYTES, isAllowedType, normaliseContentType, parseStoragePath } from "@/server/docs/file-rules";
 import type { FileStorage } from "@/server/docs/storage";
 import { AppError } from "@/server/http/errors";
@@ -75,7 +80,11 @@ function parse<T>(schema: z.ZodType<T>, value: unknown, field: string): T {
 
 // ---------- reading ----------
 
-export async function listDocuments(actor: Person, projectId: string, options: { trash?: boolean } = {}): Promise<DocumentSummary[]> {
+export async function listDocuments(
+  actor: Person,
+  projectId: string,
+  options: { trash?: boolean } = {},
+): Promise<DocumentSummary[]> {
   requireActive(actor);
   if (options.trash) requireAdmin(actor);
   const Documents = await getDocumentModel();
@@ -86,7 +95,9 @@ export async function listDocuments(actor: Person, projectId: string, options: {
   const currentIds = docs.map((d) => d.currentVersionId).filter((id): id is Types.ObjectId => Boolean(id));
   const versions = await Versions.find({ _id: { $in: currentIds } }).lean();
   const byId = new Map(versions.map((v) => [v._id.toString(), toVersion(v as WithId<DocumentVersionDoc>)]));
-  return docs.map((d) => toSummary(d as WithId<DocumentDoc>, d.currentVersionId ? (byId.get(d.currentVersionId.toString()) ?? null) : null));
+  return docs.map((d) =>
+    toSummary(d as WithId<DocumentDoc>, d.currentVersionId ? (byId.get(d.currentVersionId.toString()) ?? null) : null),
+  );
 }
 
 export async function getDocument(actor: Person, projectId: string, documentId: string): Promise<DocumentDetail> {
@@ -125,9 +136,15 @@ export async function getVersionForDownload(
 /** Checks an upload request before the browser sends any bytes (also used for the Blob client token). */
 export function checkUploadRequest(projectId: string, pathname: string, contentType: string | null, size?: number): void {
   const parsed = parseStoragePath(pathname);
-  if (!parsed || parsed.projectId !== projectId) throw new AppError(400, "BAD_PATH", "Upload path is not valid for this project.");
+  if (!parsed || parsed.projectId !== projectId)
+    throw new AppError(400, "BAD_PATH", "Upload path is not valid for this project.");
   if (contentType !== null && !isAllowedType(contentType)) {
-    throw new AppError(415, "TYPE_NOT_ALLOWED", "This file type is not allowed. Use PDF, Office, text, CSV, images or zip.", "file");
+    throw new AppError(
+      415,
+      "TYPE_NOT_ALLOWED",
+      "This file type is not allowed. Use PDF, Office, text, CSV, images or zip.",
+      "file",
+    );
   }
   if (size !== undefined && size > MAX_FILE_BYTES) {
     throw new AppError(413, "FILE_TOO_LARGE", "Files can be at most 50 MB.", "file");
@@ -143,7 +160,14 @@ export async function recordUpload(
   actor: Person,
   storage: FileStorage,
   projectId: string,
-  input: { documentId?: string | null; title?: unknown; description?: unknown; note?: unknown; storagePath: string; fileName: string },
+  input: {
+    documentId?: string | null;
+    title?: unknown;
+    description?: unknown;
+    note?: unknown;
+    storagePath: string;
+    fileName: string;
+  },
   log: Logger = logger,
 ): Promise<{ documentId: string; version: number }> {
   requireActive(actor);
@@ -202,7 +226,10 @@ export async function recordUpload(
     { _id: documentId, $or: [{ lastUploadedAt: null }, { lastUploadedAt: { $lte: now } }] },
     { $set: { currentVersionId: created._id, lastUploadedAt: now, updatedBy: actor.id } },
   );
-  log.info({ event: "document_version_uploaded", actor_id: actor.id, document_id: documentId.toString(), version }, "document uploaded");
+  log.info(
+    { event: "document_version_uploaded", actor_id: actor.id, document_id: documentId.toString(), version },
+    "document uploaded",
+  );
   return { documentId: documentId.toString(), version };
 }
 
@@ -219,21 +246,37 @@ export async function updateDocumentDetails(
   const description = parse(descriptionSchema, input.description ?? "", "description");
   const Documents = await getDocumentModel();
   const result = isValidObjectId(documentId)
-    ? await Documents.updateOne({ _id: documentId, projectId, deletedAt: null }, { $set: { title, description, updatedBy: actor.id } })
+    ? await Documents.updateOne(
+        { _id: documentId, projectId, deletedAt: null },
+        { $set: { title, description, updatedBy: actor.id } },
+      )
     : { matchedCount: 0 };
   if (result.matchedCount === 0) throw new AppError(404, "NOT_FOUND", "Document not found.");
 }
 
 /** Moves a document to the trash (admins only). Its files and versions are kept so it can be restored. */
-export async function setDocumentDeleted(actor: Person, projectId: string, documentId: string, deleted: boolean, log: Logger = logger): Promise<void> {
+export async function setDocumentDeleted(
+  actor: Person,
+  projectId: string,
+  documentId: string,
+  deleted: boolean,
+  log: Logger = logger,
+): Promise<void> {
   requireAdmin(actor);
   const Documents = await getDocumentModel();
   const result = isValidObjectId(documentId)
     ? await Documents.updateOne(
         { _id: documentId, projectId },
-        { $set: deleted ? { deletedAt: new Date(), deletedBy: actor.id, updatedBy: actor.id } : { deletedAt: null, deletedBy: null, updatedBy: actor.id } },
+        {
+          $set: deleted
+            ? { deletedAt: new Date(), deletedBy: actor.id, updatedBy: actor.id }
+            : { deletedAt: null, deletedBy: null, updatedBy: actor.id },
+        },
       )
     : { matchedCount: 0 };
   if (result.matchedCount === 0) throw new AppError(404, "NOT_FOUND", "Document not found.");
-  log.info({ event: deleted ? "document_trashed" : "document_restored", actor_id: actor.id, document_id: documentId }, "document trash change");
+  log.info(
+    { event: deleted ? "document_trashed" : "document_restored", actor_id: actor.id, document_id: documentId },
+    "document trash change",
+  );
 }
