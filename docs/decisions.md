@@ -34,3 +34,9 @@ Vercel has no always-on worker. Webhooks store the event, hand it to Inngest and
 
 ## D8. Documents in Vercel Blob (from M5)
 The browser uploads directly with a short-lived token. Each re-upload is a new version record that points at its own blob.
+
+## D9. A repo belongs to at most one project
+This means an issue never shows on two boards. Linking a repo that is already in another project returns `409 REPO_ALREADY_LINKED`. Unlink it first. Linking also creates the three status labels. If that fails, the repo stays linked, and the failure shows on the Sync page and in the sync log.
+
+## D10. People sync never touches roles
+New org members are added as Members who haven't signed in yet. People who leave the org are marked inactive and kept, so their history still shows. Bootstrap admins and the dev bypass person are never deactivated. A login rename is followed through the GitHub ID.

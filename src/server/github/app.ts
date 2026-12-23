@@ -19,7 +19,7 @@ function getApp(): App {
   return app;
 }
 
-async function installationOctokitForOrg(org: string) {
+export async function installationOctokitForOrg(org: string) {
   const githubApp = getApp();
   let installationId = installationIds.get(org);
   if (!installationId) {

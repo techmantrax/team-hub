@@ -9,8 +9,8 @@ An internal workspace for the team: projects linked to GitHub repos, two-way Git
 | Milestone | Scope | State |
 |---|---|---|
 | M1 Skeleton | GitHub sign-in limited to org members, Admin/Member roles, People page, health checks, CI | done |
-| M2 People + projects | Sync org members and teams, projects, link repos, create status labels | next |
-| M3 Inbound sync | Import issues, webhooks through Inngest, sync log | |
+| M2 People + projects | Sync org members and teams, projects, link repos, create status labels | done |
+| M3 Inbound sync | Import issues, webhooks through Inngest, sync log | next |
 | M4 Outbound + board | Edit issues here and write them to GitHub, board, person view, sync status screen | |
 | M5 Documents | Upload, versions, timeline (Vercel Blob) | |
 | M6 Wiki | Page tree, editor, versions, edit lock | |
@@ -47,6 +47,10 @@ npm run dev
 
 Open http://localhost:3000 and choose **Sign in with GitHub**.
 
+## Sign-in while the GitHub App isn't ready
+
+Set `DEV_AUTH_BYPASS=true` in `.env.local`. Every request then acts as one local admin, and the header shows "Sign-in bypassed (dev)". The bypass is refused on Vercel production.
+
 ## Scripts
 
 | Command | What it does |
@@ -67,11 +71,14 @@ src/server/         all business logic
   auth/             Better Auth setup, sign-in check, current-user helpers
   config/           validated environment variables
   db/               the shared MongoClient and Mongoose connection
-  github/           GitHub App client (org membership, user profile)
+  github/           GitHub App client and the GitHubGateway interface (faked in tests)
   health/           readiness check
   http/             one error format for every API
   log/              structured JSON logs (pino)
-  people/           people, roles, who may sign in
+  people/           people, roles, who may sign in, people/team sync
+  projects/         projects and linked repos
+  issues/           board columns <-> GitHub status labels
+  sync/             sync log (every sync attempt, kept 90 days)
 src/proxy.ts        signed-out redirect only; real checks live in src/server/auth
 tests/              Vitest
 docs/               GitHub App setup, decisions

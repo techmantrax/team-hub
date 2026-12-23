@@ -6,6 +6,12 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "avatars.githubusercontent.com" }],
   },
+  async redirects() {
+    return [
+      { source: "/", destination: "/projects", permanent: false },
+      { source: "/admin/people", destination: "/people", permanent: true },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

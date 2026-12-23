@@ -2,7 +2,7 @@ import { isValidObjectId } from "mongoose";
 import { z } from "zod";
 import { AppError } from "@/server/http/errors";
 import { logger, type Logger } from "@/server/log/logger";
-import { getPersonModel, ROLES, type PersonDoc, type Role } from "@/server/people/person.model";
+import { getPersonModel, getTeamModel, ROLES, type PersonDoc, type Role } from "@/server/people/person.model";
 
 export type Person = {
   id: string;
@@ -111,6 +111,19 @@ export async function listPeople(actor: Person): Promise<Person[]> {
   const People = await getPersonModel();
   const docs = await People.find({}).sort({ isActive: -1, login: 1 }).lean();
   return docs.map((doc) => toPerson(doc as StoredPerson));
+}
+
+export type PersonWithTeams = Person & { teams: string[] };
+
+/** Directory: everyone, active first, with their GitHub team names. */
+export async function listPeopleWithTeams(actor: Person): Promise<PersonWithTeams[]> {
+  const people = await listPeople(actor);
+  const Teams = await getTeamModel();
+  const teams = await Teams.find({}, { name: 1, memberGithubIds: 1 }).sort({ name: 1 }).lean();
+  return people.map((person) => ({
+    ...person,
+    teams: teams.filter((t) => (t.memberGithubIds ?? []).includes(person.githubId)).map((t) => t.name),
+  }));
 }
 
 const roleSchema = z.enum(ROLES);
