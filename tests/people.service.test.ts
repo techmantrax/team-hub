@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { AppError } from "@/server/http/errors";
 import { getPersonModel } from "@/server/people/person.model";
 import {
+  ensureDevAdmin,
   getActivePersonByAuthUserId,
   listPeople,
   recordSignIn,
@@ -120,5 +121,14 @@ describe("listPeople", () => {
     const boss = await signIn("boss", true);
     await signIn("dev1");
     expect((await listPeople(boss)).map((p) => p.login)).toEqual(["boss", "dev1"]);
+  });
+});
+
+describe("ensureDevAdmin", () => {
+  it("creates one admin and reuses it", async () => {
+    const first = await ensureDevAdmin("dev-admin");
+    const second = await ensureDevAdmin("dev-admin");
+    expect(first).toMatchObject({ role: "admin", githubId: 0, login: "dev-admin" });
+    expect(second.id).toBe(first.id);
   });
 });

@@ -80,6 +80,26 @@ export async function recordSignIn(input: {
   return toPerson(doc as StoredPerson);
 }
 
+/** GitHub ID reserved for the dev bypass person; real GitHub IDs start at 1. */
+export const DEV_BYPASS_GITHUB_ID = 0;
+
+/**
+ * Dev sign-in bypass only (see src/server/auth/bypass-rule.ts): one local admin.
+ */
+export async function ensureDevAdmin(login: string): Promise<Person> {
+  const People = await getPersonModel();
+  const doc = await People.findOneAndUpdate(
+    { githubId: DEV_BYPASS_GITHUB_ID },
+    {
+      $set: { login, role: "admin", isActive: true, hasSignedIn: true, lastSeenAt: new Date(), updatedBy: "dev-bypass" },
+      $setOnInsert: { githubId: DEV_BYPASS_GITHUB_ID, name: "Dev admin", createdBy: "dev-bypass" },
+    },
+    { upsert: true, returnDocument: "after", lean: true },
+  );
+  if (!doc) throw new Error("Dev admin upsert returned nothing");
+  return toPerson(doc as StoredPerson);
+}
+
 export async function getActivePersonByAuthUserId(authUserId: string): Promise<Person | null> {
   const People = await getPersonModel();
   const doc = await People.findOne({ authUserId, isActive: true }).lean();

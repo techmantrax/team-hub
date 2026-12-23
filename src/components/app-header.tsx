@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { requireUser } from "@/server/auth/current-user";
+import { isAuthBypassEnabled, requireUser } from "@/server/auth/current-user";
 import { SignOutButton } from "@/components/sign-out-button";
 
 export function AppHeader() {
@@ -42,7 +42,11 @@ async function UserMenu() {
         <Image src={person.avatarUrl} alt="" width={24} height={24} className="rounded-full" />
       ) : null}
       <span className="text-zinc-700">{person.login}</span>
-      <SignOutButton />
+      {isAuthBypassEnabled() ? (
+        <span className="rounded border border-zinc-400 px-2 py-0.5 text-xs text-zinc-700">Sign-in bypassed (dev)</span>
+      ) : (
+        <SignOutButton />
+      )}
     </div>
   );
 }

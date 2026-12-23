@@ -32,6 +32,9 @@ async function clearAccountTokens(authUserId: string): Promise<void> {
 
 function createAuth() {
   const env = getEnv();
+  if (!env.GITHUB_APP_CLIENT_ID || !env.GITHUB_APP_CLIENT_SECRET) {
+    throw new Error("GITHUB_APP_CLIENT_ID and GITHUB_APP_CLIENT_SECRET are required for sign-in");
+  }
   return betterAuth({
     appName: "Team Hub",
     baseURL: env.BETTER_AUTH_URL,
