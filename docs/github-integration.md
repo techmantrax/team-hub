@@ -13,10 +13,6 @@ One **GitHub App** installed on the account or org that owns the repos.
 A private GitHub App can only be installed on the account that owns it. If the repos live in an
 org, the org (or one of its owners) creates the app.
 
-In development, `DEMO_MODE=true` swaps in demo GitHub: sample repos, people and issues kept in
-the `demo_github` collection, with every flow working the same way. It is labelled "Demo data",
-ignored once the real app is configured, and refused on production.
-
 ## A project is not a repo
 
 A project is our own grouping. It holds one or more repos (a repo belongs to at most one

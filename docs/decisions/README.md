@@ -118,3 +118,9 @@ With `DEMO_MODE=true` (development only, refused on Vercel production) and no Gi
 
 ## D26. Repos are picked when a project is created
 The New project form lists the repos the app can see that aren't in a project yet. Ticked repos are linked and imported right after the project is created. A repo that fails to link doesn't undo the project; it is logged and can be linked from the project's Overview. Creating, renaming, archiving or restoring a project revalidates the workspace layout, so the sidebar's project list updates at once.
+
+## D27. Demo data removed
+At the user's request (24 Dec, later the same day) demo mode was taken out again: the demo gateway, sample data, Load/Remove demo workspace, the "Demo data" badge and `DEMO_MODE`. D24 no longer applies. The project frame (D25) and the repo picker (D26) stay. Tests still use fakes (`tests/helpers`), which the spec allows; the app itself only shows real GitHub data.
+
+## D28. The sign-in bypass is refused on every Vercel deployment
+Before, only `VERCEL_ENV=production` refused `DEV_AUTH_BYPASS`. A preview deployment with the bypass on would have made anyone with the link an admin, so the bypass now works only when `VERCEL_ENV` is not set at all (local development).

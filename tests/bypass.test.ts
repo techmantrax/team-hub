@@ -7,12 +7,14 @@ describe("isBypassAllowed", () => {
     expect(isBypassAllowed({ DEV_AUTH_BYPASS: "false" })).toBe(false);
   });
 
-  it("is on locally and on Vercel previews when asked for", () => {
+  it("is on locally when asked for", () => {
     expect(isBypassAllowed({ DEV_AUTH_BYPASS: "true" })).toBe(true);
-    expect(isBypassAllowed({ DEV_AUTH_BYPASS: true, VERCEL_ENV: "preview" })).toBe(true);
+    expect(isBypassAllowed({ DEV_AUTH_BYPASS: true })).toBe(true);
   });
 
-  it("is never on in Vercel production", () => {
-    expect(isBypassAllowed({ DEV_AUTH_BYPASS: "true", VERCEL_ENV: "production" })).toBe(false);
+  it("is never on in any Vercel deployment, previews included", () => {
+    for (const env of ["production", "preview", "development"]) {
+      expect(isBypassAllowed({ DEV_AUTH_BYPASS: "true", VERCEL_ENV: env })).toBe(false);
+    }
   });
 });

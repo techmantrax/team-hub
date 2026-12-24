@@ -40,10 +40,6 @@ const envSchema = z.object({
     .optional()
     .transform((value) => value === "true"),
   DEV_AUTH_BYPASS_LOGIN: z.string().trim().min(1).default("dev-admin"),
-  DEMO_MODE: z
-    .enum(["true", "false", ""])
-    .optional()
-    .transform((value) => value === "true"),
   VERCEL_ENV: optionalText,
 
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),

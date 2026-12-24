@@ -31,9 +31,9 @@ Acceptance criteria, all checked:
 Not done in Phase 1, on purpose: global Issues, Documents and Wiki pages, notifications, search
 (they need their data features first).
 
-## Phase 1.5: demo data and project frame (done)
+## Phase 1.5: project frame (done)
 
-- Demo GitHub (`DEMO_MODE`), Load / Remove demo workspace (D24).
+- Demo GitHub data was added (D24) and then removed again at the user's request (D27).
 - Project layout: the header and tabs stay while switching tabs, same width on every project screen (D25).
 - Repos picked when creating a project; the sidebar updates at once (D26).
 - `docs/github-integration.md`: what is synced and what can be added.
@@ -51,5 +51,5 @@ Not done in Phase 1, on purpose: global Issues, Documents and Wiki pages, notifi
 3. **Documents:** checksum per version, global Documents page.
 4. **Collaboration:** notifications and activity feed, Atlas Search across projects, issues, docs, wiki and people, audit log, saved filters.
 5. **Meeting notes from Claude (decided 24 Dec):** Claude sends meeting notes and suggested tasks through a workspace connector; a meeting can cover several projects; members approve tasks, which are created as GitHub issues in the chosen repo and attached to the project. Design and open questions to confirm before building.
-6. **More from GitHub:** pull requests and CI status first, then milestones, sub-issues and types, iterations, repo details (see `github-integration.md`).
+6. **More from GitHub:** pull requests and CI status are done (Phase 1.6); next milestones, sub-issues and types, iterations, repo details (see `github-integration.md`).
 7. **Production readiness and go-live:** real GitHub sign-in, Vercel production, Atlas backups, alerts, security review, browser tests in CI.

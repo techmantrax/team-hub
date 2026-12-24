@@ -15,7 +15,8 @@ An internal engineering workspace (repo: `team-hub`): projects linked to GitHub 
 | M5 Documents | Upload, versions, timeline (Vercel Blob) | done |
 | M6 Wiki | Page tree, editor, versions, edit lock | done |
 | P1 Design system + shell | Tokens, light/dark, sidebar, header, breadcrumbs, Go to (⌘K), Overview, Settings, drag-and-drop board | done |
-| P1.5 Demo data + project frame | Demo GitHub and demo workspace, persistent project header and tabs, repos picked at project creation | done |
+| P1.5 Project frame | Persistent project header and tabs, repos picked at project creation (demo data removed again) | done |
+| P1.6 PRs + CI | Pull requests and CI status synced from GitHub, shown on issues, cards and a project tab | done |
 | P2 Workspace access | Invite list instead of org check, Settings → Members, Access denied page | next |
 | Later | See [docs/implementation-roadmap.md](docs/implementation-roadmap.md) | |
 | Go-live | Real GitHub sign-in, Vercel prod, Atlas backups, alerts, security check | last |
@@ -51,12 +52,9 @@ npm run dev
 
 Open http://localhost:3000 and choose **Sign in with GitHub**.
 
-## Before the GitHub App is ready
+## Sign-in while the GitHub App isn't ready
 
-- `DEV_AUTH_BYPASS=true` in `.env.local`: every request acts as one local admin, and the account menu shows "Sign-in bypassed (dev)".
-- `DEMO_MODE=true`: sample GitHub repos, people and issues, labelled "Demo data" in the header. Then Settings → Integrations → **Load demo workspace** for ready-made projects. Every flow (link, import, drag on the board, create issues, comment) works on the demo data.
-
-Both are refused on Vercel production, and demo data is ignored once the real GitHub App is configured.
+Set `DEV_AUTH_BYPASS=true` in `.env.local`. Every request then acts as one local admin, and the account menu shows "Sign-in bypassed (dev)". The bypass is refused on every Vercel deployment, previews included.
 
 ## Scripts
 

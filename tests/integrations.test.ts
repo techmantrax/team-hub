@@ -46,7 +46,7 @@ describe("getIntegrationStatus", () => {
     });
     const status = getIntegrationStatus(person("admin"));
     expect(status).toEqual({
-      github: { app: true, missing: [], org: "acme", webhooks: true, signIn: true, demo: false },
+      github: { app: true, missing: [], org: "acme", webhooks: true, signIn: true },
       storage: { driver: "blob" },
       jobs: { mode: "inngest-cloud" },
       auth: { bypass: false },
@@ -88,20 +88,11 @@ describe("getIntegrationStatus", () => {
     expect(status.jobs.mode).toBe("inngest-dev");
   });
 
-  it("shows the dev sign-in bypass, but never as on in production", () => {
+  it("shows the dev sign-in bypass, but never as on in a Vercel deployment", () => {
     setEnv({ DEV_AUTH_BYPASS: "true", VERCEL_ENV: undefined });
     expect(getIntegrationStatus(person("admin")).auth.bypass).toBe(true);
     setEnv({ DEV_AUTH_BYPASS: "true", VERCEL_ENV: "production", BLOB_READ_WRITE_TOKEN: "x" });
     expect(getIntegrationStatus(person("admin")).auth.bypass).toBe(false);
-  });
-
-  it("reports demo GitHub only while the real app is missing, and never on production", () => {
-    setEnv({ GITHUB_APP_ID: undefined, GITHUB_APP_PRIVATE_KEY: undefined, GITHUB_ORG: undefined, DEMO_MODE: "true", VERCEL_ENV: undefined });
-    expect(getIntegrationStatus(person("admin")).github.demo).toBe(true);
-    setEnv({ DEMO_MODE: "true", VERCEL_ENV: "production", BLOB_READ_WRITE_TOKEN: "x" });
-    expect(getIntegrationStatus(person("admin")).github.demo).toBe(false);
-    setEnv({ GITHUB_APP_ID: "1", GITHUB_APP_PRIVATE_KEY: "k", GITHUB_ORG: "acme", DEMO_MODE: "true", VERCEL_ENV: undefined });
-    expect(getIntegrationStatus(person("admin")).github.demo).toBe(false);
   });
 
   it("is hidden from members and inactive admins (404)", () => {

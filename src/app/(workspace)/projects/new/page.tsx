@@ -80,7 +80,7 @@ async function RepoPicker({ admin }: { admin: Person }) {
     <fieldset className="space-y-2">
       <legend className={labelClass}>GitHub repos</legend>
       <p className="text-[13px] text-muted-foreground">
-        Their issues fill the board. A repo belongs to one project. {connection.demo ? "These are demo repos." : null}
+        Their issues fill the board. A repo belongs to one project.
       </p>
       {free.length === 0 ? (
         <p className="rounded-lg border border-dashed px-4 py-3 text-[13px] text-muted-foreground">

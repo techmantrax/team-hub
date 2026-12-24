@@ -19,8 +19,7 @@ Real values are never committed. Locally they live in `.env.local` (git-ignored;
 | `INNGEST_SIGNING_KEY` | on Vercel | Inngest signs its calls to `/api/inngest` with this | Inngest dashboard → Signing key (or the Vercel integration) |
 | `INNGEST_DEV` | local, optional | `1` sends jobs to the local Inngest dev server (`npx inngest-cli@latest dev`). With no Inngest variables at all, jobs run inline in the request: fine locally, never in production | You |
 | `BLOB_READ_WRITE_TOKEN` | on Vercel | Private Vercel Blob store for documents. Without it, files go to `.data/uploads` on this machine (local only; refused on Vercel) | Vercel → Storage → Blob → create a store and connect it to the project (sets the variable) |
-| `DEV_AUTH_BYPASS` | no (default off) | `true` skips GitHub sign-in and acts as one local admin. **Refused when `VERCEL_ENV=production`.** For local work until sign-in is finished | You |
+| `DEV_AUTH_BYPASS` | no (default off) | `true` skips GitHub sign-in and acts as one local admin. **Refused on every Vercel deployment (whenever `VERCEL_ENV` is set).** For local work until sign-in is finished | You |
 | `DEV_AUTH_BYPASS_LOGIN` | no (default `dev-admin`) | Login shown for the bypass admin | You |
-| `DEMO_MODE` | no (default off) | `true` uses sample GitHub data (repos, issues, people) while the GitHub App variables are not set, and offers "Load demo workspace" in Settings → Integrations. Labelled "Demo data" in the header. Ignored once the real app is configured. **Refused when `VERCEL_ENV=production`.** | You |
 | `LOG_LEVEL` | no (default `info`) | `fatal` … `trace`, or `silent` | You |
 

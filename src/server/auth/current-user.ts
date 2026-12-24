@@ -15,7 +15,7 @@ export function isAuthBypassEnabled(): boolean {
   const allowed = isBypassAllowed(env);
   if (env.DEV_AUTH_BYPASS && !allowed && !bypassWarned) {
     bypassWarned = true;
-    logger.error({ event: "auth_bypass_refused", vercel_env: env.VERCEL_ENV }, "DEV_AUTH_BYPASS ignored in production");
+    logger.error({ event: "auth_bypass_refused", vercel_env: env.VERCEL_ENV }, "DEV_AUTH_BYPASS ignored on Vercel");
   }
   if (allowed && !bypassWarned) {
     bypassWarned = true;

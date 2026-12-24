@@ -1,15 +1,14 @@
-import { CircleDot, FlaskConical, FolderPlus, LayoutList } from "lucide-react";
+import { CircleDot, FolderPlus, LayoutList } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { EmptyState, LoadingState, PageHeader, SectionHeader, buttonClass, primaryButtonClass } from "@/components/common";
+import { EmptyState, LoadingState, PageHeader, SectionHeader, primaryButtonClass } from "@/components/common";
 import { IssueStatusIcon } from "@/components/issues/issue-status";
 import { ProjectMark } from "@/components/layout/project-mark";
 import { PageShell } from "@/components/page-shell";
 import { formatDate } from "@/lib/format";
 import { requireUser } from "@/server/auth/current-user";
 import { listMyOpenIssues } from "@/server/issues/issues.service";
-import { getGitHubConnection } from "@/server/github/gateway";
 import { listProjects } from "@/server/projects/projects.service";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -74,8 +73,6 @@ async function AssignedToMe() {
 async function ProjectList() {
   const actor = await requireUser();
   const projects = await listProjects(actor);
-  const connection = getGitHubConnection();
-  const demo = connection.connected && connection.demo;
   if (projects.length === 0) {
     return (
       <EmptyState
@@ -88,12 +85,6 @@ async function ProjectList() {
                 <FolderPlus />
                 New project
               </Link>
-              {demo ? (
-                <Link href="/settings/integrations" className={buttonClass}>
-                  <FlaskConical />
-                  Load demo workspace
-                </Link>
-              ) : null}
             </div>
           ) : undefined
         }

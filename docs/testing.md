@@ -45,11 +45,8 @@ What they cover today (`e2e/shell.spec.ts`):
 
 They don't need any data: the pages render their empty states.
 
-`e2e/demo.spec.ts` runs when `DEMO_MODE=true` (skipped otherwise). It loads the demo workspace if
-needed (and leaves it loaded), then checks: switching project tabs keeps the header and reloads
-only the content; a dragged card is saved to demo GitHub and survives a reload; every project page
-loads without page or hydration errors.
+Browser tests that need projects and issues (tab switching, board drag-and-drop) need a seeded test
+database of their own; they come back with the go-live work, together with running these in CI.
 
 Tests run one at a time (`workers: 1`): they share one dev server and one database. They wait for
 the page to go idle before using keyboard shortcuts or dragging, because those attach in the browser.
-Running them in CI is planned with the go-live work.

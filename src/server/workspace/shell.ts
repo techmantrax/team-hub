@@ -1,6 +1,5 @@
 import { cache } from "react";
 import { isAuthBypassEnabled, requireUser } from "@/server/auth/current-user";
-import { getGitHubConnection } from "@/server/github/gateway";
 import { listProjects } from "@/server/projects/projects.service";
 
 /** What the shell (sidebar, header, Go-to menu) shows. Only plain data: it is passed to client components. */
@@ -12,7 +11,7 @@ export type ShellUser = {
   bypass: boolean;
 };
 export type ShellProject = { slug: string; name: string };
-export type ShellData = { user: ShellUser; projects: ShellProject[]; demo: boolean };
+export type ShellData = { user: ShellUser; projects: ShellProject[] };
 
 /** Loaded once per request, shared by the sidebar and the header. */
 export const getShellData = cache(async (): Promise<ShellData> => {
@@ -27,9 +26,5 @@ export const getShellData = cache(async (): Promise<ShellData> => {
       bypass: isAuthBypassEnabled(),
     },
     projects: projects.map((p) => ({ slug: p.slug, name: p.name })),
-    demo: (() => {
-      const connection = getGitHubConnection();
-      return connection.connected && connection.demo;
-    })(),
   };
 });

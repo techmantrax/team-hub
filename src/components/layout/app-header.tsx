@@ -1,5 +1,3 @@
-import { FlaskConical } from "lucide-react";
-import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { CommandMenu } from "@/components/layout/command-menu";
 import { CreateMenu } from "@/components/layout/create-menu";
@@ -24,19 +22,9 @@ export function AppHeader({ breadcrumbs }: { breadcrumbs: ReactNode }) {
 }
 
 async function HeaderActions() {
-  const { user, projects, demo } = await getShellData();
+  const { user, projects } = await getShellData();
   return (
     <div className="flex items-center gap-1.5">
-      {demo ? (
-        <Link
-          href="/settings/integrations"
-          title="GitHub data is sample data until the GitHub App is connected"
-          className="hidden h-7 items-center gap-1.5 rounded-md border border-dashed px-2 text-xs font-medium text-muted-foreground hover:text-foreground md:inline-flex"
-        >
-          <FlaskConical className="size-3.5" aria-hidden />
-          Demo data
-        </Link>
-      ) : null}
       <CommandMenu user={user} projects={projects} />
       <CreateMenu user={user} projects={projects} />
       <ThemeMenu />
