@@ -5,7 +5,7 @@ Mantra's Workspace uses **one GitHub App** for two jobs:
 1. **Sign-in**: people log in with GitHub through the app's OAuth credentials.
 2. **Access and sync**: the app's installation syncs issues, comments, pull requests and CI status, and (on an org) checks membership.
 
-It works on an **organization** or a **personal account** (for example `jkarthikeya56`). On a personal account there is no member list: the account owner and `BOOTSTRAP_ADMIN_LOGINS` can sign in, until the workspace invite list (Phase 2) lets more people in.
+It works on an **organization** or a **personal account** (for example `techmantrax`, the "Tech at Mantra" account). On a personal account there is no member list: the account owner and `BOOTSTRAP_ADMIN_LOGINS` can sign in, until the workspace invite list (Phase 2) lets more people in.
 
 Create **one app**. It serves the single deployment (Vercel production) and your laptop: a GitHub App can have several callback URLs, so both sign-ins work. Its one webhook URL points at the deployment. Note that local work with the app's values talks to the same real repos.
 
@@ -72,7 +72,7 @@ Delete the downloaded `.pem` once it's stored. Never commit it (`*.pem` is git-i
 
 App page → **Install App** → choose the organisation or your own account → **All repositories**, or pick the repos to sync.
 
-Then set `GITHUB_ORG` to that account's login (e.g. `acme`, or `jkarthikeya56` for a personal account). The app finds the installation either way.
+Then set `GITHUB_ORG` to that account's login (e.g. `acme`, or `techmantrax` for a personal account). The app finds the installation either way.
 
 ## 4. First admin
 
