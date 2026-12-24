@@ -12,7 +12,7 @@ Real values are never committed. Locally they live in `.env.local` (git-ignored;
 | `GITHUB_APP_CLIENT_SECRET` | yes (unless bypassed) | GitHub App OAuth client secret (sign-in) | GitHub App page → Generate a new client secret |
 | `GITHUB_APP_ID` | when `GITHUB_ORG` is set | GitHub App ID, used to act as the installation | GitHub App page |
 | `GITHUB_APP_PRIVATE_KEY` | when `GITHUB_ORG` is set | GitHub App private key (PEM). In `.env.local` use `\n` for line breaks | GitHub App page → Generate a private key |
-| `GITHUB_ORG` | no | The account or org the GitHub App is installed on (e.g. `jkarthikeya56`). On an org, its members may sign in; on a personal account, only the owner. Empty = bootstrap admins only, no sync | The account you installed the app on |
+| `GITHUB_ORG` | no | The account or org the GitHub App is installed on (e.g. `techmantrax`). On an org, its members may sign in; on a personal account, only the owner. Empty = bootstrap admins only, no sync | The account you installed the app on |
 | `BOOTSTRAP_ADMIN_LOGINS` | yes, for the first sign-in | Comma-separated GitHub logins that are always allowed and always admin | You |
 | `GITHUB_WEBHOOK_SECRET` | for webhooks | Shared secret that GitHub signs every webhook with. Without it `/api/github/webhook` answers 503 | You pick it (`openssl rand -hex 32`), then paste the same value into the GitHub App's webhook settings |
 | `INNGEST_EVENT_KEY` | on Vercel | Lets the app send jobs to Inngest | Inngest dashboard → your app → Event keys (or the Vercel integration sets it) |

@@ -9,7 +9,7 @@ Variable details are in [ENVIRONMENT.md](../ENVIRONMENT.md); the GitHub App fiel
 
 A private GitHub App can only be installed on the account that owns it.
 
-- Repos under your personal account (`jkarthikeya56`): create the app on that account.
+- Repos under a personal account (this repo lives under `techmantrax`, "Tech at Mantra", tech@mantra4change.com): create the app on that account, or transfer it there.
 - Repos under an organization: an owner of that organization creates the app there.
 
 ## 1. MongoDB Atlas
@@ -23,7 +23,7 @@ A private GitHub App can only be installed on the account that owns it.
 ## 2. Vercel project
 
 1. https://vercel.com → sign up with GitHub. A team's internal tool counts as commercial use, so use the **Pro** plan (Hobby is for personal, non-commercial projects).
-2. **Add New → Project → Import** `jkarthikeya56/team-hub`. Give Vercel access to that repo when asked.
+2. **Add New → Project → Import** `techmantrax/team-hub`. Give Vercel access to that repo when asked.
 3. Project name: e.g. `mantra-workspace`, which gives `https://mantra-workspace.vercel.app` if it's free. This address is used in steps 3 and 4.
 4. Framework: Next.js (detected). Build and output settings: leave the defaults. Root directory: the repo root.
 5. Function region: Mumbai (`bom1`), next to the database. Set in `vercel.json` (`regions`), so there is nothing to change in the dashboard.
@@ -64,7 +64,7 @@ Collect: App ID, Client ID, a new client secret, and a private key (`.pem`).
 | `GITHUB_APP_CLIENT_ID` | from step 3 |
 | `GITHUB_APP_CLIENT_SECRET` | from step 3 |
 | `GITHUB_APP_PRIVATE_KEY` | the `.pem` contents, pasted as they are |
-| `GITHUB_ORG` | the account from step 0, e.g. `jkarthikeya56` |
+| `GITHUB_ORG` | the account from step 0: `techmantrax` |
 | `GITHUB_WEBHOOK_SECRET` | the secret from step 3 |
 | `BOOTSTRAP_ADMIN_LOGINS` | your GitHub login, e.g. `jkarthikeya56` |
 | `LOG_LEVEL` | `info` |

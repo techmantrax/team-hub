@@ -133,3 +133,6 @@ PRs are read with one GraphQL query per page (50), which also returns the issues
 
 ## D31. One environment: `main` and one Vercel deployment
 At the user's request there is no separate staging or development deployment. `main` is the only long-lived branch; Vercel builds production from it, and branch previews are switched off (they would share the production database). One GitHub App serves the deployment and local work (two callback URLs; its single webhook URL points at the deployment). `develop` is retired and CI runs on pull requests and on `main`. Supersedes the dev/prod split in the earlier setup docs. Setup steps: `docs/deployment.md`.
+
+## D32. The repo and the GitHub App belong to `techmantrax`
+At the user's request (24 Dec 2026) the repo moved from `jkarthikeya56` to the "Tech at Mantra" GitHub account `techmantrax` (tech@mantra4change.com, a personal account, not an organization), with the GitHub App transferred to it as well. `GITHUB_ORG=techmantrax`. Personal-account rules from D29 apply: until the invite list exists, only `techmantrax` and `BOOTSTRAP_ADMIN_LOGINS` can sign in. `jkarthikeya56` keeps write access as a collaborator. The live deployment is Vercel project `team-hub` (https://team-hub-pink.vercel.app).
