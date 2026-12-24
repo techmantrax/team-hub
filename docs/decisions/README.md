@@ -109,3 +109,12 @@ The product is "Mantra's Workspace" (`src/lib/brand.ts`). It is used in the UI, 
 
 ## D23. Drag-and-drop board with dnd-kit
 Cards drag between columns with `@dnd-kit/core` (mouse after 5px, touch after a short press). Each card also has a "Move to" menu, the keyboard and screen-reader way to do the same. No drop animation: the card is already in its new column. Order inside a column is newest change first; it isn't saved because GitHub issues have no order.
+
+## D24. Demo GitHub until the real app is connected
+With `DEMO_MODE=true` (development only, refused on Vercel production) and no GitHub App variables, `getGitHubConnection()` returns a demo gateway instead of "not connected". It keeps its own copy of four sample repos' issues and comments in `demo_github`, separate from the app's data, so link, import, move, edit, assign, comment and create all run through the normal services. The header shows "Demo data" and Settings → Integrations says so. "Load demo workspace" builds two projects (repos, issues, people, wiki pages, a document) through the same services and records what it made; "Remove" deletes exactly that. This is the "clearly identified UI development" exception to the no-mock-data rule; the real app always takes over once configured.
+
+## D25. The project frame is a layout
+`/projects/[slug]/layout.tsx` renders the project name, description and tabs once, at one width (`max-w-6xl`) for every project screen. Switching tabs re-renders only the page below; the header DOM stays (a browser test checks this). Tabs highlight from the URL in a small client component (issue pages count as Board, document pages as Documents). Page titles inside a project are h2; the project name is the h1.
+
+## D26. Repos are picked when a project is created
+The New project form lists the repos the app can see that aren't in a project yet. Ticked repos are linked and imported right after the project is created. A repo that fails to link doesn't undo the project; it is logged and can be linked from the project's Overview. Creating, renaming, archiving or restoring a project revalidates the workspace layout, so the sidebar's project list updates at once.

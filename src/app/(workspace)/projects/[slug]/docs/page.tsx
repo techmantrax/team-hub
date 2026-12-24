@@ -2,8 +2,6 @@ import { ArrowLeft, FileText, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DocumentUpload } from "@/components/document-upload";
-import { PageShell } from "@/components/page-shell";
-import { ProjectNav } from "@/components/project-nav";
 import { EmptyState, Loading, SectionHeader, ghostButtonClass } from "@/components/common";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
@@ -16,11 +14,11 @@ import { getProjectBySlug } from "@/server/projects/projects.service";
 
 export default function DocumentsPage({ params, searchParams }: PageProps<"/projects/[slug]/docs">) {
   return (
-    <PageShell>
+    <>
       <Suspense fallback={<Loading />}>
         <Documents params={params} searchParams={searchParams} />
       </Suspense>
-    </PageShell>
+    </>
   );
 }
 
@@ -34,7 +32,6 @@ async function Documents({ params, searchParams }: Pick<PageProps<"/projects/[sl
   const isAdmin = actor.role === "admin";
   return (
     <div className="space-y-8">
-      <ProjectNav project={project} active="docs" />
 
       <section className="space-y-3">
         <SectionHeader

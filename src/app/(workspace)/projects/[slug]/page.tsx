@@ -11,8 +11,6 @@ import {
   labelClass,
   selectClass,
 } from "@/components/common";
-import { PageShell } from "@/components/page-shell";
-import { ProjectNav } from "@/components/project-nav";
 import {
   archiveProjectAction,
   linkRepoAction,
@@ -45,11 +43,11 @@ const SYNC_STATE = {
 
 export default function ProjectPage({ params }: PageProps<"/projects/[slug]">) {
   return (
-    <PageShell>
+    <>
       <Suspense fallback={<Loading />}>
         <ProjectOverview params={params} />
       </Suspense>
-    </PageShell>
+    </>
   );
 }
 
@@ -62,7 +60,6 @@ async function ProjectOverview({ params }: Pick<PageProps<"/projects/[slug]">, "
 
   return (
     <div className="space-y-8">
-      <ProjectNav project={project} active="overview" />
 
       <section className="space-y-3">
         <SectionHeader

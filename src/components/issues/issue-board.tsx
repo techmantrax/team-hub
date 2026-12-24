@@ -14,7 +14,7 @@ import {
 } from "@dnd-kit/core";
 import { ArrowRightLeft, Loader2, MessageSquare } from "lucide-react";
 import Link from "next/link";
-import { useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 import { moveIssueAction } from "@/actions/issues";
 import { AvatarStack } from "@/components/common/user-avatar";
@@ -63,6 +63,14 @@ export function IssueBoard({
     setLastInitial(initial);
     setBoard(initial);
   }
+
+  // While a move is still saving to GitHub, warn before the tab is closed or reloaded.
+  useEffect(() => {
+    if (moving.size === 0) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [moving]);
 
   const sensors = useSensors(
     // A few pixels of movement before a drag starts, so clicks on the title still open the issue.

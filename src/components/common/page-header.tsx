@@ -6,7 +6,10 @@ export function PageHeader({
   description,
   actions,
   meta,
+  level = 1,
 }: {
+  /** 2 inside a project, where the project name is the page's h1. */
+  level?: 1 | 2;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
@@ -15,7 +18,11 @@ export function PageHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0 space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        {level === 1 ? (
+          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        ) : (
+          <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
+        )}
         {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
         {meta ? <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-muted-foreground">{meta}</div> : null}
       </div>

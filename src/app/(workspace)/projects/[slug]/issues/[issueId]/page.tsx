@@ -2,7 +2,6 @@ import { ExternalLink } from "lucide-react";
 import { Suspense, type ReactNode } from "react";
 import { ActionForm } from "@/components/action-form";
 import { MoveSelect } from "@/components/move-select";
-import { PageShell } from "@/components/page-shell";
 import { AvatarStack, GitHubNotConnected, Loading, SectionHeader, UserAvatar, inputClass } from "@/components/common";
 import { IssueLabel } from "@/components/issues/issue-label";
 import { IssueStatus } from "@/components/issues/issue-status";
@@ -19,11 +18,11 @@ import { cn } from "@/lib/utils";
 
 export default function IssuePage({ params }: PageProps<"/projects/[slug]/issues/[issueId]">) {
   return (
-    <PageShell>
+    <>
       <Suspense fallback={<Loading />}>
         <IssueView params={params} />
       </Suspense>
-    </PageShell>
+    </>
   );
 }
 
@@ -54,7 +53,7 @@ async function IssueView({ params }: Pick<PageProps<"/projects/[slug]/issues/[is
             <ExternalLink className="size-3" aria-hidden />
           </a>
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight">{issue.title}</h1>
+        <h2 className="text-2xl font-semibold tracking-tight">{issue.title}</h2>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
           <IssueStatus column={issue.column} />
           <span>

@@ -2,7 +2,6 @@ import { Download, Eye } from "lucide-react";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
 import { DocumentUpload } from "@/components/document-upload";
-import { PageShell } from "@/components/page-shell";
 import { Loading, PageHeader, SectionHeader, inputClass, labelClass, smallButtonClass } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { trashDocumentAction, updateDocumentAction } from "@/actions/documents";
@@ -16,11 +15,11 @@ import { getProjectBySlug } from "@/server/projects/projects.service";
 
 export default function DocumentPage({ params }: PageProps<"/projects/[slug]/docs/[documentId]">) {
   return (
-    <PageShell>
+    <>
       <Suspense fallback={<Loading />}>
         <DocumentView params={params} />
       </Suspense>
-    </PageShell>
+    </>
   );
 }
 
@@ -34,6 +33,7 @@ async function DocumentView({ params }: Pick<PageProps<"/projects/[slug]/docs/[d
   return (
     <div className="space-y-8">
       <PageHeader
+        level={2}
         title={
           <span className="flex items-center gap-2">
             {doc.title}

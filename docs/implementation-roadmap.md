@@ -31,6 +31,13 @@ Acceptance criteria, all checked:
 Not done in Phase 1, on purpose: global Issues, Documents and Wiki pages, notifications, search
 (they need their data features first).
 
+## Phase 1.5: demo data and project frame (done)
+
+- Demo GitHub (`DEMO_MODE`), Load / Remove demo workspace (D24).
+- Project layout: the header and tabs stay while switching tabs, same width on every project screen (D25).
+- Repos picked when creating a project; the sidebar updates at once (D26).
+- `docs/github-integration.md`: what is synced and what can be added.
+
 ## Phase 2: workspace access (next)
 
 - Invite list kept by Admins instead of the GitHub org check (D14); Settings → Members.
@@ -43,5 +50,6 @@ Not done in Phase 1, on purpose: global Issues, Documents and Wiki pages, notifi
 2. **Wiki extras:** tables, images, comments, @mentions, templates, links to issues and documents, page diff.
 3. **Documents:** checksum per version, global Documents page.
 4. **Collaboration:** notifications and activity feed, Atlas Search across projects, issues, docs, wiki and people, audit log, saved filters.
-5. **Meeting notes:** proposed, waiting on decisions (see the open questions in chat).
-6. **Production readiness and go-live:** real GitHub sign-in, Vercel production, Atlas backups, alerts, security review, browser tests in CI.
+5. **Meeting notes from Claude (decided 24 Dec):** Claude sends meeting notes and suggested tasks through a workspace connector; a meeting can cover several projects; members approve tasks, which are created as GitHub issues in the chosen repo and attached to the project. Design and open questions to confirm before building.
+6. **More from GitHub:** pull requests and CI status first, then milestones, sub-issues and types, iterations, repo details (see `github-integration.md`).
+7. **Production readiness and go-live:** real GitHub sign-in, Vercel production, Atlas backups, alerts, security review, browser tests in CI.

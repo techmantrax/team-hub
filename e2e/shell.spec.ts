@@ -5,6 +5,8 @@ async function open(page: Page, path: string) {
   await page.goto(path);
   // Generous: the first visit to a page on a cold dev server compiles it.
   await expect(page.getByRole("button", { name: "Your account" })).toBeVisible({ timeout: 45_000 });
+  // Wait for hydration: keyboard shortcuts and drag handlers attach in the browser.
+  await page.waitForLoadState("networkidle");
 }
 
 const html = (page: Page) => page.locator("html");

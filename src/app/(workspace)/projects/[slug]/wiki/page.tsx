@@ -1,7 +1,6 @@
 import { BookOpen } from "lucide-react";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { PageShell } from "@/components/page-shell";
 import { EmptyState, Loading } from "@/components/common";
 import { WikiLayout } from "@/components/wiki-layout";
 import { requireUser } from "@/server/auth/current-user";
@@ -11,11 +10,11 @@ import { getTree } from "@/server/wiki/wiki.service";
 
 export default function WikiIndexPage({ params }: PageProps<"/projects/[slug]/wiki">) {
   return (
-    <PageShell>
+    <>
       <Suspense fallback={<Loading />}>
         <WikiIndex params={params} />
       </Suspense>
-    </PageShell>
+    </>
   );
 }
 

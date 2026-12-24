@@ -4,8 +4,6 @@ import { IssueStatusIcon } from "@/components/issues/issue-status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Suspense } from "react";
 import { UserAvatar, Notice } from "@/components/common";
-import { PageShell } from "@/components/page-shell";
-import { ProjectNav } from "@/components/project-nav";
 import { EmptyState, Loading } from "@/components/common";
 import { formatDateTime } from "@/lib/format";
 import { requireUser } from "@/server/auth/current-user";
@@ -16,11 +14,11 @@ import { getProjectBySlug } from "@/server/projects/projects.service";
 
 export default function WorkloadPage({ params }: PageProps<"/projects/[slug]/people">) {
   return (
-    <PageShell>
+    <>
       <Suspense fallback={<Loading />}>
         <Workload params={params} />
       </Suspense>
-    </PageShell>
+    </>
   );
 }
 
@@ -32,7 +30,6 @@ async function Workload({ params }: Pick<PageProps<"/projects/[slug]/people">, "
 
   return (
     <div className="space-y-6">
-      <ProjectNav project={project} active="people" />
       {unassignedOpen > 0 ? (
         <Notice>
           <Link href={`/projects/${project.slug}/board?assignee=none`} className="text-foreground underline underline-offset-2">

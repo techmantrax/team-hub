@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
-import { PageShell } from "@/components/page-shell";
 import { EmptyState, Loading, PageHeader } from "@/components/common";
 import { Trash2 } from "lucide-react";
 import { WikiLayout } from "@/components/wiki-layout";
@@ -13,11 +12,11 @@ import { getTree, listDeletedPages } from "@/server/wiki/wiki.service";
 
 export default function WikiTrashPage({ params }: PageProps<"/projects/[slug]/wiki/trash">) {
   return (
-    <PageShell>
+    <>
       <Suspense fallback={<Loading />}>
         <Trash params={params} />
       </Suspense>
-    </PageShell>
+    </>
   );
 }
 
@@ -31,6 +30,7 @@ async function Trash({ params }: Pick<PageProps<"/projects/[slug]/wiki/trash">, 
     <WikiLayout project={project} tree={tree} actor={actor}>
       <div className="mx-auto max-w-3xl space-y-6">
         <PageHeader
+        level={2}
           title="Trash"
           description="Deleted pages. A page restored after its parent was deleted comes back at the top level."
         />

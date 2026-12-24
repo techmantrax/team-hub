@@ -1,6 +1,8 @@
 import { composePaginateRest } from "@octokit/plugin-paginate-rest";
 import { getEnv } from "@/server/config/env";
+import { isBypassAllowed, isDemoAllowed } from "@/server/auth/bypass-rule";
 import { installationOctokitForOrg } from "@/server/github/app";
+import { createDemoGateway } from "@/server/github/demo-gateway";
 
 export type GhUser = { id: number; login: string; avatarUrl: string | null };
 export type GhTeam = { id: number; slug: string; name: string; memberIds: number[] };
@@ -77,8 +79,14 @@ export interface GitHubGateway {
   createComment(owner: string, repo: string, number: number, body: string): Promise<GhComment>;
 }
 
-export type GitHubConnection = { connected: true; gateway: GitHubGateway } | { connected: false; missing: string[] };
+export type GitHubConnection =
+  | { connected: true; gateway: GitHubGateway; demo: boolean }
+  | { connected: false; missing: string[] };
 
+/**
+ * The GitHub App when it is configured. Otherwise, in demo mode (DEMO_MODE=true,
+ * never on production), sample repos and issues. Otherwise "not connected".
+ */
 export function getGitHubConnection(): GitHubConnection {
   const env = getEnv();
   const missing = [
@@ -86,8 +94,12 @@ export function getGitHubConnection(): GitHubConnection {
     !env.GITHUB_APP_PRIVATE_KEY && "GITHUB_APP_PRIVATE_KEY",
     !env.GITHUB_ORG && "GITHUB_ORG",
   ].filter((name): name is string => Boolean(name));
-  if (missing.length > 0) return { connected: false, missing };
-  return { connected: true, gateway: createOctokitGateway(env.GITHUB_ORG as string) };
+  if (missing.length === 0) return { connected: true, gateway: createOctokitGateway(env.GITHUB_ORG as string), demo: false };
+  if (isDemoAllowed(env)) {
+    const meLogin = isBypassAllowed(env) ? env.DEV_AUTH_BYPASS_LOGIN : null;
+    return { connected: true, gateway: createDemoGateway({ meLogin }), demo: true };
+  }
+  return { connected: false, missing };
 }
 
 function statusOf(error: unknown): number | undefined {

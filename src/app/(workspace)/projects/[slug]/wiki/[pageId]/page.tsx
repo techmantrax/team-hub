@@ -2,7 +2,6 @@ import { History, Lock, Pencil } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
-import { PageShell } from "@/components/page-shell";
 import { Loading, primaryButtonClass, smallButtonClass } from "@/components/common";
 import { cn } from "@/lib/utils";
 import { WikiLayout } from "@/components/wiki-layout";
@@ -16,11 +15,11 @@ import { getPage, getTree } from "@/server/wiki/wiki.service";
 
 export default function WikiPageView({ params }: PageProps<"/projects/[slug]/wiki/[pageId]">) {
   return (
-    <PageShell>
+    <>
       <Suspense fallback={<Loading />}>
         <PageView params={params} />
       </Suspense>
-    </PageShell>
+    </>
   );
 }
 
@@ -37,7 +36,7 @@ async function PageView({ params }: Pick<PageProps<"/projects/[slug]/wiki/[pageI
       <article className="mx-auto max-w-3xl space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <h1 className="text-3xl font-semibold tracking-tight">{page.title}</h1>
+            <h2 className="text-3xl font-semibold tracking-tight">{page.title}</h2>
             <p className="text-xs text-muted-foreground">
               Version {page.currentVersion} · edited {formatDateTime(page.lastEditedAt)} by{" "}
               <span className="text-foreground">{page.lastEditedByLogin}</span>

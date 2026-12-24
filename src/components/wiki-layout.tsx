@@ -2,7 +2,6 @@ import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ActionForm } from "@/components/action-form";
-import { ProjectNav } from "@/components/project-nav";
 import { ghostButtonClass, inputClass, selectClass } from "@/components/common";
 import { cn } from "@/lib/utils";
 import { WikiTree, flattenTree } from "@/components/wiki-tree";
@@ -28,7 +27,6 @@ export function WikiLayout({
   const options = flattenTree(tree);
   return (
     <div className="space-y-6">
-      <ProjectNav project={project} active="wiki" />
       <div className="grid grid-cols-1 gap-8 md:grid-cols-[15rem_minmax(0,1fr)]">
         <aside className="space-y-4 md:border-r md:pr-4">
           <div className="flex items-center justify-between px-2">

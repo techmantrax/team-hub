@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
-import { PageShell } from "@/components/page-shell";
 import { Loading, PageHeader, smallButtonClass } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -16,11 +15,11 @@ import { getPage, getTree, getVersion, listVersions } from "@/server/wiki/wiki.s
 
 export default function WikiHistoryPage({ params, searchParams }: PageProps<"/projects/[slug]/wiki/[pageId]/history">) {
   return (
-    <PageShell>
+    <>
       <Suspense fallback={<Loading />}>
         <History params={params} searchParams={searchParams} />
       </Suspense>
-    </PageShell>
+    </>
   );
 }
 
@@ -45,6 +44,7 @@ async function History({
     <WikiLayout project={project} tree={tree} actor={actor} activeId={page.id}>
       <div className="mx-auto max-w-3xl space-y-6">
         <PageHeader
+        level={2}
           title="History"
           description={<>Every save of “{page.title}”. Restoring adds a new version, so nothing is lost.</>}
         />

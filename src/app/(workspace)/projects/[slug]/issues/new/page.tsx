@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
-import { PageShell } from "@/components/page-shell";
 import { GitHubNotConnected, Loading, PageHeader, inputClass, labelClass, selectClass } from "@/components/common";
 import { createIssueAction } from "@/actions/issues";
 import { requireUser } from "@/server/auth/current-user";
@@ -12,11 +11,11 @@ import { cn } from "@/lib/utils";
 
 export default function NewIssuePage({ params }: PageProps<"/projects/[slug]/issues/new">) {
   return (
-    <PageShell>
+    <>
       <Suspense fallback={<Loading />}>
         <NewIssueForm params={params} />
       </Suspense>
-    </PageShell>
+    </>
   );
 }
 
@@ -29,7 +28,7 @@ async function NewIssueForm({ params }: Pick<PageProps<"/projects/[slug]/issues/
 
   return (
     <div className="max-w-2xl space-y-6">
-      <PageHeader title="New issue" description={`Created on GitHub in one of ${project.name}'s repos.`} />
+      <PageHeader level={2} title="New issue" description={`Created on GitHub in one of ${project.name}'s repos.`} />
       {!connection.connected ? <GitHubNotConnected missing={connection.missing} /> : null}
       <ActionForm
         action={createIssueAction}

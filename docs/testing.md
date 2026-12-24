@@ -43,6 +43,13 @@ What they cover today (`e2e/shell.spec.ts`):
 - no page errors or hydration errors on the main pages, at desktop and phone sizes;
 - `/sign-in` renders without the shell; unknown URLs are 404.
 
-They don't need any data: the pages render their empty states. Board drag-and-drop was checked by
-hand against sample data (move, refusal when GitHub isn't connected, card returns to its spot).
-A data-seeded browser suite and running these in CI are planned with the issues phase.
+They don't need any data: the pages render their empty states.
+
+`e2e/demo.spec.ts` runs when `DEMO_MODE=true` (skipped otherwise). It loads the demo workspace if
+needed (and leaves it loaded), then checks: switching project tabs keeps the header and reloads
+only the content; a dragged card is saved to demo GitHub and survives a reload; every project page
+loads without page or hydration errors.
+
+Tests run one at a time (`workers: 1`): they share one dev server and one database. They wait for
+the page to go idle before using keyboard shortcuts or dragging, because those attach in the browser.
+Running them in CI is planned with the go-live work.
