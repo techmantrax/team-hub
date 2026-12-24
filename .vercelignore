@@ -1,0 +1,8 @@
+# Never upload local secrets, local data or test output to Vercel.
+.env*
+!.env.example
+.data
+test-results
+playwright-report
+docs/design/screenshots/*
+!docs/design/screenshots/README.md

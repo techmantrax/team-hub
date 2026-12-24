@@ -26,9 +26,9 @@ A private GitHub App can only be installed on the account that owns it.
 2. **Add New → Project → Import** `jkarthikeya56/team-hub`. Give Vercel access to that repo when asked.
 3. Project name: e.g. `mantra-workspace`, which gives `https://mantra-workspace.vercel.app` if it's free. This address is used in steps 3 and 4.
 4. Framework: Next.js (detected). Build and output settings: leave the defaults. Root directory: the repo root.
-5. **Settings → Functions → Function Region:** Mumbai (`bom1`), next to the database.
+5. Function region: Mumbai (`bom1`), next to the database. Set in `vercel.json` (`regions`), so there is nothing to change in the dashboard.
 6. **Settings → Git:** Production Branch = `main`.
-7. **Settings → Git → Ignored Build Step:** choose the *Only build production* preset. With one environment, pull request branches don't get deployments of their own; without this, a branch preview would run against the production database.
+7. Only production builds: `vercel.json` has an `ignoreCommand` that skips every build except production, so pull request branches don't get deployments that would run against the production database.
 8. **Settings → General → Node.js Version:** 24.x.
 
 The first deploy can fail or show errors until steps 4 and 5 are done. That's expected.
