@@ -142,3 +142,6 @@ Renamed from "Mantra's Workspace" at the user's request. Still one constant (`sr
 
 ## D34. The GitHub App is public
 A private GitHub App owned by a personal account can only be authorized by that account, so `jkarthikeya56` got a GitHub 404 signing in with `techmantrax`'s app. The app is made public. Who gets into the workspace is decided by the workspace (bootstrap admins now, the invite list later), not by GitHub; webhooks and imports only touch repos linked to a project.
+
+## D35. CI comes from the checks and statuses APIs, not the commit
+Reading a commit over GraphQL (`commits { statusCheckRollup }`) needs the app's Contents permission, so the first real import failed with "Resource not accessible by integration". CI is now read per open PR from `GET /commits/{sha}/check-runs` and `GET /commits/{sha}/status` (Checks and Commit statuses, read only) and combined: failing beats running beats passing (`combineCi`). Closed and merged PRs don't get a CI state. Import also skips pull request conversation comments, which GitHub's comment list mixes in with issue comments. Supersedes the CI part of D30.

@@ -116,6 +116,13 @@ describe("importRepo", () => {
     expect(event?.message).toContain("Full import: 3 new");
   });
 
+  it("skips pull request comments, which GitHub lists with issue comments", async () => {
+    gh.issues.set("acme/web", [ghIssue(1, 1), ghIssue(3, 3, { pull_request: {} })]);
+    gh.comments.set("acme/web", [ghComment(60, 1), ghComment(61, 3), ghComment(62, 3)]);
+    const result = await importRepo(repoId, gh);
+    expect(result.comments).toMatchObject({ created: 1, skipped: 2 });
+  });
+
   it("only asks for changes since the given time", async () => {
     gh.issues.set("acme/web", [
       ghIssue(1, 1, { updated_at: "2026-12-01T01:00:00Z" }),

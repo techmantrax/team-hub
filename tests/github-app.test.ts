@@ -2,7 +2,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetEnvCacheForTests } from "@/server/config/env";
 import { findInstallation, isOrgMember, resetGitHubAppForTests } from "@/server/github/app";
-import { ciStateOf, createOctokitGateway } from "@/server/github/gateway";
+import { ciStateOf, combineCi, createOctokitGateway } from "@/server/github/gateway";
 import { AppError } from "@/server/http/errors";
 
 const { privateKey } = generateKeyPairSync("rsa", {
@@ -120,7 +120,6 @@ describe("pull requests over GraphQL", () => {
         { number: 3, repository: { nameWithOwner: "acme/api" } },
       ],
     },
-    commits: { nodes: [{ commit: { statusCheckRollup: { state: "FAILURE" } } }] },
     ...overrides,
   });
 
@@ -138,12 +137,28 @@ describe("pull requests over GraphQL", () => {
           repository: {
             pullRequests: {
               pageInfo: { hasNextPage: true, endCursor: "c2" },
-              nodes: [node(), node({ databaseId: 502, number: 8, state: "MERGED", isDraft: false, commits: { nodes: [] } })],
+              nodes: [node(), node({ databaseId: 502, number: 8, state: "MERGED", isDraft: false })],
             },
           },
         },
       },
     });
+    // CI for the open PR comes from the REST checks and statuses APIs (no Contents permission needed).
+    routes.push(
+      {
+        method: "GET",
+        path: "/repos/acme/web/commits/abc123/check-runs",
+        status: 200,
+        body: {
+          total_count: 2,
+          check_runs: [
+            { status: "completed", conclusion: "success" },
+            { status: "completed", conclusion: "failure" },
+          ],
+        },
+      },
+      { method: "GET", path: "/repos/acme/web/commits/abc123/status", status: 200, body: { state: "pending", total_count: 0 } },
+    );
     const page = await createOctokitGateway("acme").listPullsPage("acme", "web", { states: ["open", "merged"], cursor: null });
     expect(page.nextCursor).toBe("c2");
     expect(page.items[0]).toMatchObject({
@@ -160,11 +175,26 @@ describe("pull requests over GraphQL", () => {
       author: { id: 2, login: "dev1", avatarUrl: null },
     });
     expect(page.items[1]).toMatchObject({ state: "merged", ci: "none" });
+    // Never asks GitHub for commit contents, and doesn't spend calls on CI for merged PRs.
+    expect(calls.filter((c) => c.includes("/check-runs"))).toEqual(["GET /repos/acme/web/commits/abc123/check-runs"]);
   });
 
   it("returns null for a PR that doesn't exist", async () => {
     routes.push({ method: "POST", path: "/graphql", status: 200, body: { data: { repository: { pullRequest: null } } } });
     expect(await createOctokitGateway("acme").getPull("acme", "web", 999)).toBeNull();
+  });
+
+  it("combines check runs and commit statuses: failing beats running beats passing", () => {
+    const done = (conclusion: string) => ({ status: "completed", conclusion });
+    expect(combineCi([], null)).toBe("none");
+    expect(combineCi([], { state: "pending", total_count: 0 })).toBe("none");
+    expect(combineCi([done("success"), done("skipped")], null)).toBe("success");
+    expect(combineCi([done("success"), { status: "in_progress", conclusion: null }], null)).toBe("pending");
+    expect(combineCi([done("success"), { status: "in_progress", conclusion: null }, done("timed_out")], null)).toBe("failure");
+    expect(combineCi([done("cancelled")], null)).toBe("failure");
+    expect(combineCi([], { state: "success", total_count: 2 })).toBe("success");
+    expect(combineCi([done("success")], { state: "error", total_count: 1 })).toBe("failure");
+    expect(combineCi([done("success")], { state: "pending", total_count: 1 })).toBe("pending");
   });
 
   it("maps every CI rollup state", () => {
