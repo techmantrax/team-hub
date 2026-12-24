@@ -9,13 +9,14 @@ import {
   getBoard,
   getIssueDetail,
   getWorkload,
+  listMyOpenIssues,
   moveIssue,
   setAssignees,
 } from "@/server/issues/issues.service";
 import { getPersonModel } from "@/server/people/person.model";
 import { recordSignIn, type Person } from "@/server/people/people.service";
 import { getProjectModel, getRepoModel } from "@/server/projects/project.model";
-import { createProject, linkRepo, type Project, type Repo } from "@/server/projects/projects.service";
+import { createProject, linkRepo, setProjectArchived, unlinkRepo, type Project, type Repo } from "@/server/projects/projects.service";
 import { getSyncEventModel } from "@/server/sync/sync-log";
 import { FakeGitHub, ghIssue, httpError, repo } from "./helpers/fake-github";
 import { setupTestMongo } from "./helpers/mongo";
@@ -66,7 +67,7 @@ describe("createIssue", () => {
     const id = await createIssue(member, gh, project.id, { repoId: web.id, title: "Fix header", body: "It wobbles", column: "in_progress" });
     const onGitHub = gh.issues.get("acme/web")![0];
     expect(onGitHub.labels).toEqual([{ name: "status: in-progress", color: "ededed" }]);
-    expect(onGitHub.body).toBe("It wobbles\n\n<sub>Written in Team Hub by dev1</sub>");
+    expect(onGitHub.body).toBe("It wobbles\n\n<sub>Written in Mantra's Workspace by dev1</sub>");
     expect((await stored(id))?.column).toBe("in_progress");
     expect((await getBoard(member, project.id)).in_progress.map((c) => c.title)).toEqual(["Fix header"]);
   });
@@ -142,7 +143,7 @@ describe("edit, assign, comment", () => {
     const id = await createIssue(member, gh, project.id, { repoId: web.id, title: "Card" });
     await addComment(admin, gh, project.id, id, "Looks good");
     const detail = await getIssueDetail(member, project.id, id);
-    expect(detail.comments.map((c) => c.body)).toEqual(["Looks good\n\n<sub>Written in Team Hub by The Boss (boss)</sub>"]);
+    expect(detail.comments.map((c) => c.body)).toEqual(["Looks good\n\n<sub>Written in Mantra's Workspace by The Boss (boss)</sub>"]);
     expect(detail.commentsCount).toBe(1);
     await expect(addComment(admin, gh, project.id, id, "  ")).rejects.toMatchObject({ status: 400 });
   });
@@ -173,6 +174,33 @@ describe("board and workload", () => {
     expect((await getBoard(member, project.id, { q: "foot" })).review).toHaveLength(1);
     expect((await getBoard(member, project.id, { q: "#1" })).in_progress).toHaveLength(1);
     expect((await getBoard(member, project.id, { q: "(" })).todo).toHaveLength(0);
+  });
+
+  it("lists open issues assigned to the person across projects", async () => {
+    const mine = await listMyOpenIssues(member);
+    expect(mine.map((i) => i.title).sort()).toEqual(["Footer", "Login page"]);
+    expect(mine[0]).toMatchObject({ projectSlug: project.slug, projectName: "Website", repoName: "web" });
+    expect(await listMyOpenIssues(admin)).toEqual([]);
+  });
+
+  it("orders by the latest GitHub change", async () => {
+    const ref = { id: web.id, projectId: project.id };
+    const dev1 = [{ id: 2, login: "dev1", avatar_url: null }];
+    const newer = { title: "Login page", labels: [{ name: "status: in-progress" }], assignees: dev1, updated_at: "2026-12-05T10:00:00Z" };
+    await applyIssue(ref, ghIssue(1, 1, newer));
+    expect((await listMyOpenIssues(member))[0].title).toBe("Login page");
+  });
+
+  it("leaves out archived projects and unlinked repos", async () => {
+    await setProjectArchived(admin, project.id, true);
+    expect(await listMyOpenIssues(member)).toEqual([]);
+    await setProjectArchived(admin, project.id, false);
+    await unlinkRepo(admin, project.id, web.id);
+    expect(await listMyOpenIssues(member)).toEqual([]);
+  });
+
+  it("refuses inactive people", async () => {
+    expect(await codeOf(listMyOpenIssues({ ...member, isActive: false }))).toEqual([403, "FORBIDDEN"]);
   });
 
   it("shows who is on what", async () => {

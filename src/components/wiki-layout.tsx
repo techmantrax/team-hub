@@ -1,10 +1,12 @@
+import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ActionForm } from "@/components/action-form";
 import { ProjectNav } from "@/components/project-nav";
-import { inputClass } from "@/components/ui";
+import { ghostButtonClass, inputClass, selectClass } from "@/components/common";
+import { cn } from "@/lib/utils";
 import { WikiTree, flattenTree } from "@/components/wiki-tree";
-import { createPageAction } from "@/app/projects/wiki-actions";
+import { createPageAction } from "@/actions/wiki";
 import type { Person } from "@/server/people/people.service";
 import type { Project } from "@/server/projects/projects.service";
 import type { TreeNode } from "@/server/wiki/wiki.service";
@@ -27,17 +29,45 @@ export function WikiLayout({
   return (
     <div className="space-y-6">
       <ProjectNav project={project} active="wiki" />
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-[15rem_1fr]">
-        <aside className="space-y-6 text-sm">
-          <WikiTree nodes={tree} slug={project.slug} activeId={activeId} />
-          <details className="space-y-2" open={tree.length === 0}>
-            <summary className="cursor-pointer font-medium">New page</summary>
-            <ActionForm action={createPageAction} submitLabel="Create" pendingLabel="Creating…" className="mt-2 space-y-2">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-[15rem_minmax(0,1fr)]">
+        <aside className="space-y-4 md:border-r md:pr-4">
+          <div className="flex items-center justify-between px-2">
+            <h2 className="text-xs font-medium text-muted-foreground">Pages</h2>
+          </div>
+          {tree.length > 0 ? (
+            <WikiTree nodes={tree} slug={project.slug} activeId={activeId} />
+          ) : (
+            <p className="px-2 text-[13px] text-muted-foreground">No pages yet.</p>
+          )}
+          <details className="group space-y-2" open={tree.length === 0}>
+            <summary
+              className={cn(
+                ghostButtonClass,
+                "h-7 w-full cursor-pointer list-none justify-start px-2 text-muted-foreground [&::-webkit-details-marker]:hidden",
+              )}
+            >
+              <Plus />
+              New page
+            </summary>
+            <ActionForm
+              action={createPageAction}
+              submitLabel="Create page"
+              pendingLabel="Creating…"
+              size="sm"
+              className="space-y-2 px-1 pt-1"
+            >
               <input type="hidden" name="projectId" value={project.id} />
               <input type="hidden" name="slug" value={project.slug} />
-              <input name="title" required maxLength={150} placeholder="Title" aria-label="New page title" className={inputClass} />
+              <input
+                name="title"
+                required
+                maxLength={150}
+                placeholder="Page title"
+                aria-label="New page title"
+                className={inputClass}
+              />
               {options.length > 0 ? (
-                <select name="parentId" defaultValue={activeId ?? ""} aria-label="Parent page" className={inputClass}>
+                <select name="parentId" defaultValue={activeId ?? ""} aria-label="Parent page" className={selectClass}>
                   <option value="">Top level</option>
                   {options.map((o) => (
                     <option key={o.id} value={o.id}>
@@ -49,7 +79,11 @@ export function WikiLayout({
             </ActionForm>
           </details>
           {actor.role === "admin" ? (
-            <Link href={`/projects/${project.slug}/wiki/trash`} className="block text-zinc-500 underline">
+            <Link
+              href={`/projects/${project.slug}/wiki/trash`}
+              className={cn(ghostButtonClass, "h-7 w-full justify-start px-2 text-muted-foreground")}
+            >
+              <Trash2 />
               Trash
             </Link>
           ) : null}

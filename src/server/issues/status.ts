@@ -1,4 +1,5 @@
 import type { LabelSpec } from "@/server/github/gateway";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 /**
  * Board columns are stored on GitHub as labels (decision D2).
@@ -15,9 +16,9 @@ export const COLUMN_TITLES: Record<Column, string> = {
 };
 
 export const STATUS_LABELS: ReadonlyArray<LabelSpec & { column: Exclude<Column, "done"> }> = [
-  { column: "todo", name: "status: todo", color: "ededed", description: "Team Hub board: To do" },
-  { column: "in_progress", name: "status: in-progress", color: "fbca04", description: "Team Hub board: In progress" },
-  { column: "review", name: "status: review", color: "1d76db", description: "Team Hub board: Review" },
+  { column: "todo", name: "status: todo", color: "ededed", description: `${PRODUCT_NAME} board: To do` },
+  { column: "in_progress", name: "status: in-progress", color: "fbca04", description: `${PRODUCT_NAME} board: In progress` },
+  { column: "review", name: "status: review", color: "1d76db", description: `${PRODUCT_NAME} board: Review` },
 ];
 
 const LABEL_TO_COLUMN = new Map(STATUS_LABELS.map((l) => [l.name.toLowerCase(), l.column]));

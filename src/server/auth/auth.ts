@@ -8,6 +8,7 @@ import { fetchGitHubUser, isOrgMember } from "@/server/github/app";
 import { logger } from "@/server/log/logger";
 import { recordSignIn } from "@/server/people/people.service";
 import { checkSignIn, type GitHubAccount } from "@/server/auth/sign-in-check";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 function userIdFilter(authUserId: string) {
   return ObjectId.isValid(authUserId) ? { $in: [new ObjectId(authUserId), authUserId] } : authUserId;
@@ -36,7 +37,7 @@ function createAuth() {
     throw new Error("GITHUB_APP_CLIENT_ID and GITHUB_APP_CLIENT_SECRET are required for sign-in");
   }
   return betterAuth({
-    appName: "Team Hub",
+    appName: PRODUCT_NAME,
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
     database: mongodbAdapter(getDb(), { client: getMongoClient() }),

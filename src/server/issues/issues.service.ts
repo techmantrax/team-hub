@@ -7,8 +7,9 @@ import { getCommentModel, getIssueModel, type IssueDoc } from "@/server/issues/i
 import { COLUMNS, isStatusLabel, labelFor, type Column } from "@/server/issues/status";
 import { logger, type Logger } from "@/server/log/logger";
 import type { Person } from "@/server/people/people.service";
-import { getRepoModel } from "@/server/projects/project.model";
+import { getProjectModel, getRepoModel } from "@/server/projects/project.model";
 import { recordSyncEvent } from "@/server/sync/sync-log";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 export type IssuePerson = { githubId: number; login: string; avatarUrl: string | null };
 
@@ -138,6 +139,41 @@ export type PersonWorkload = {
   lastActivityAt: Date | null;
 };
 
+export type MyIssue = IssueCard & { projectId: string; projectSlug: string; projectName: string };
+
+/**
+ * Open issues assigned to the person, across every active project, newest change first.
+ * Issues in unlinked repos or archived projects are left out.
+ */
+export async function listMyOpenIssues(actor: Person, limit = 50): Promise<MyIssue[]> {
+  requireActive(actor);
+  const Issues = await getIssueModel();
+  const docs = await Issues.find({ "assignees.githubId": actor.githubId, state: "open", projectId: { $ne: null } })
+    .sort({ githubUpdatedAt: -1 })
+    .limit(Math.min(Math.max(limit, 1), 200))
+    .lean();
+  if (docs.length === 0) return [];
+
+  const projectIds = [...new Set(docs.map((d) => d.projectId!.toString()))];
+  const Projects = await getProjectModel();
+  const projects = await Projects.find({ _id: { $in: projectIds }, archivedAt: null }, { name: 1, slug: 1 }).lean();
+  const projectById = new Map(projects.map((p) => [p._id.toString(), p]));
+
+  const Repos = await getRepoModel();
+  const repoIds = [...new Set(docs.map((d) => d.repoId.toString()))];
+  const repos = await Repos.find({ _id: { $in: repoIds } }, { name: 1 }).lean();
+  const repoNames = new Map(repos.map((r) => [r._id.toString(), r.name]));
+
+  const result: MyIssue[] = [];
+  for (const doc of docs) {
+    const project = projectById.get(doc.projectId!.toString());
+    if (!project) continue;
+    const card = toCard(doc as StoredIssue, repoNames);
+    result.push({ ...card, projectId: project._id.toString(), projectSlug: project.slug, projectName: project.name });
+  }
+  return result;
+}
+
 /** "Who's on what": open work per assignee, with what they're actively on and when they last touched it. */
 export async function getWorkload(actor: Person, projectId: string): Promise<{ people: PersonWorkload[]; unassignedOpen: number }> {
   const board = await getBoard(actor, projectId);
@@ -194,10 +230,10 @@ function parse<T>(schema: z.ZodType<T>, value: unknown, field: string): T {
   return result.data;
 }
 
-/** Issues and comments written from Team Hub show the app as author on GitHub, so we add who really wrote them. */
+/** Issues and comments written from the workspace show the app as author on GitHub, so we add who really wrote them. */
 export function withAttribution(body: string, actor: Person): string {
   const who = actor.name ? `${actor.name} (${actor.login})` : actor.login;
-  return `${body.trim()}\n\n<sub>Written in Team Hub by ${who}</sub>`.trim();
+  return `${body.trim()}\n\n<sub>Written in ${PRODUCT_NAME} by ${who}</sub>`.trim();
 }
 
 type RepoTarget = { id: string; owner: string; name: string; fullName: string; projectId: string | null };

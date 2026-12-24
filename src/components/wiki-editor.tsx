@@ -1,20 +1,16 @@
 "use client";
 
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
+import { Bold, Code, Heading2, Heading3, Italic, Link2, List, ListOrdered, Quote, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { holdLockAction, releaseLockAction, savePageAction } from "@/app/projects/wiki-actions";
-import { FormMessage, buttonClass, inputClass, primaryButtonClass } from "@/components/ui";
+import { holdLockAction, releaseLockAction, savePageAction } from "@/actions/wiki";
+import { ErrorState, FormMessage, buttonClass, primaryButtonClass } from "@/components/common";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { wikiExtensions, type WikiContent } from "@/lib/wiki-extensions";
+import { cn } from "@/lib/utils";
 
-type Props = {
-  projectId: string;
-  pageId: string;
-  slug: string;
-  title: string;
-  content: WikiContent;
-  baseVersion: number;
-};
+type Props = { projectId: string; pageId: string; slug: string; title: string; content: WikiContent; baseVersion: number };
 
 const HEARTBEAT_MS = 60_000;
 
@@ -37,7 +33,9 @@ export function WikiEditor({ projectId, pageId, slug, title: initialTitle, conte
     content,
     immediatelyRender: false,
     editorProps: {
-      attributes: { class: "wiki-content min-h-[24rem] rounded border border-zinc-300 bg-white px-4 py-3 focus:outline-none" },
+      attributes: {
+        class: "wiki-content min-h-[24rem] rounded-b-lg border border-t-0 bg-background px-5 py-4 focus:outline-none",
+      },
     },
   });
 
@@ -100,9 +98,7 @@ export function WikiEditor({ projectId, pageId, slug, title: initialTitle, conte
   if (lockError) {
     return (
       <div className="space-y-3">
-        <p role="alert" className="rounded border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-800">
-          {lockError}
-        </p>
+        <ErrorState title="You can't edit this page right now">{lockError}</ErrorState>
         <button type="button" className={buttonClass} onClick={() => router.push(`/projects/${slug}/wiki/${pageId}`)}>
           Back to the page
         </button>
@@ -111,16 +107,19 @@ export function WikiEditor({ projectId, pageId, slug, title: initialTitle, conte
   }
 
   return (
-    <div className="space-y-3">
+    <div className="mx-auto max-w-3xl space-y-4">
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         maxLength={150}
         aria-label="Page title"
-        className={`${inputClass} text-lg font-semibold`}
+        placeholder="Untitled"
+        className="w-full bg-transparent text-3xl font-semibold tracking-tight outline-none placeholder:text-muted-foreground/50"
       />
-      {editor ? <Toolbar editor={editor} /> : null}
-      <EditorContent editor={editor} />
+      <div>
+        {editor ? <Toolbar editor={editor} /> : null}
+        <EditorContent editor={editor} />
+      </div>
       <div className="flex items-center gap-3">
         <button type="button" onClick={save} disabled={!locked || saving || !editor} className={primaryButtonClass}>
           {saving ? "Saving…" : "Save"}
@@ -128,7 +127,7 @@ export function WikiEditor({ projectId, pageId, slug, title: initialTitle, conte
         <button type="button" onClick={cancel} disabled={saving} className={buttonClass}>
           Cancel
         </button>
-        {!locked ? <span className="text-sm text-zinc-500">Getting edit access…</span> : null}
+        {!locked ? <span className="text-sm text-muted-foreground">Getting edit access…</span> : null}
         <FormMessage error={message.error} success={message.success} />
       </div>
     </div>
@@ -151,17 +150,25 @@ function Toolbar({ editor }: { editor: Editor }) {
     }),
   });
 
-  const button = (label: string, active: boolean, run: () => void) => (
-    <button
-      key={label}
-      type="button"
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={run}
-      aria-pressed={active}
-      className={`rounded px-2 py-1 text-sm ${active ? "bg-zinc-900 text-white" : "text-zinc-700 hover:bg-zinc-100"}`}
-    >
-      {label}
-    </button>
+  const button = (label: string, Icon: LucideIcon, active: boolean, run: () => void) => (
+    <Tooltip key={label}>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={run}
+          aria-pressed={active}
+          aria-label={label}
+          className={cn(
+            "inline-flex size-7 items-center justify-center rounded-md transition-colors [&_svg]:size-4",
+            active ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+          )}
+        >
+          <Icon aria-hidden />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 
   const setLink = () => {
@@ -173,16 +180,22 @@ function Toolbar({ editor }: { editor: Editor }) {
   };
 
   return (
-    <div className="flex flex-wrap gap-1 rounded border border-zinc-200 bg-zinc-50 p-1">
-      {button("Bold", state.bold, () => editor.chain().focus().toggleBold().run())}
-      {button("Italic", state.italic, () => editor.chain().focus().toggleItalic().run())}
-      {button("Heading", state.h2, () => editor.chain().focus().toggleHeading({ level: 2 }).run())}
-      {button("Subheading", state.h3, () => editor.chain().focus().toggleHeading({ level: 3 }).run())}
-      {button("Bullets", state.bullet, () => editor.chain().focus().toggleBulletList().run())}
-      {button("Numbers", state.ordered, () => editor.chain().focus().toggleOrderedList().run())}
-      {button("Quote", state.quote, () => editor.chain().focus().toggleBlockquote().run())}
-      {button("Code", state.code, () => editor.chain().focus().toggleCodeBlock().run())}
-      {button("Link", state.link, setLink)}
+    <div
+      role="toolbar"
+      aria-label="Formatting"
+      className="flex flex-wrap items-center gap-0.5 rounded-t-lg border bg-surface p-1"
+    >
+      {button("Bold", Bold, state.bold, () => editor.chain().focus().toggleBold().run())}
+      {button("Italic", Italic, state.italic, () => editor.chain().focus().toggleItalic().run())}
+      <span aria-hidden className="mx-1 h-4 w-px bg-border" />
+      {button("Heading", Heading2, state.h2, () => editor.chain().focus().toggleHeading({ level: 2 }).run())}
+      {button("Subheading", Heading3, state.h3, () => editor.chain().focus().toggleHeading({ level: 3 }).run())}
+      <span aria-hidden className="mx-1 h-4 w-px bg-border" />
+      {button("Bulleted list", List, state.bullet, () => editor.chain().focus().toggleBulletList().run())}
+      {button("Numbered list", ListOrdered, state.ordered, () => editor.chain().focus().toggleOrderedList().run())}
+      {button("Quote", Quote, state.quote, () => editor.chain().focus().toggleBlockquote().run())}
+      {button("Code block", Code, state.code, () => editor.chain().focus().toggleCodeBlock().run())}
+      {button("Link", Link2, state.link, setLink)}
     </div>
   );
 }

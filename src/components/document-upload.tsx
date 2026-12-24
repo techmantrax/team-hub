@@ -3,8 +3,8 @@
 import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { recordUploadAction } from "@/app/projects/doc-actions";
-import { FormMessage, inputClass, primaryButtonClass } from "@/components/ui";
+import { recordUploadAction } from "@/actions/documents";
+import { FormMessage, inputClass, labelClass, primaryButtonClass } from "@/components/common";
 import { ALLOWED_TYPES, MAX_FILE_BYTES, isAllowedType, storagePathFor } from "@/server/docs/file-rules";
 
 type Props = {
@@ -33,7 +33,8 @@ export function DocumentUpload({ projectId, slug, storageKind, documentId }: Pro
     const data = new FormData(form);
     const file = data.get("file");
     if (!(file instanceof File) || file.size === 0) return setMessage({ error: "Choose a file." });
-    if (!isAllowedType(file.type)) return setMessage({ error: "This file type is not allowed. Use PDF, Office, text, CSV, images or zip." });
+    if (!isAllowedType(file.type))
+      return setMessage({ error: "This file type is not allowed. Use PDF, Office, text, CSV, images or zip." });
     if (file.size > MAX_FILE_BYTES) return setMessage({ error: "Files can be at most 50 MB." });
 
     setBusy(true);
@@ -87,31 +88,50 @@ export function DocumentUpload({ projectId, slug, storageKind, documentId }: Pro
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-3">
+    <form onSubmit={onSubmit} className="space-y-4">
       {!documentId ? (
         <>
-          <label className="block space-y-1 text-sm">
-            <span className="font-medium">Title</span>
+          <label className="block space-y-1.5">
+            <span className={labelClass}>Title</span>
             <input name="title" required maxLength={150} className={inputClass} />
           </label>
-          <label className="block space-y-1 text-sm">
-            <span className="font-medium">Description</span>
+          <label className="block space-y-1.5">
+            <span className={labelClass}>Description</span>
             <input name="description" maxLength={500} className={inputClass} />
           </label>
         </>
       ) : null}
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">File</span>
-        <input name="file" type="file" required accept={ACCEPT} className="block text-sm" />
-        <span className="text-xs text-zinc-500">PDF, Word, Excel, PowerPoint, text, CSV, images or zip. Up to 50 MB.</span>
+      <label className="block space-y-1.5">
+        <span className={labelClass}>File</span>
+        <input
+          name="file"
+          type="file"
+          required
+          accept={ACCEPT}
+          className="block w-full text-[13px] text-muted-foreground file:mr-3 file:h-8 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:text-[13px] file:font-medium file:text-foreground hover:file:bg-accent"
+        />
+        <span className="text-xs text-muted-foreground">
+          PDF, Word, Excel, PowerPoint, text, CSV, images or zip. Up to 50 MB.
+        </span>
       </label>
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">{documentId ? "What changed" : "Note"}</span>
-        <input name="note" maxLength={500} className={inputClass} placeholder={documentId ? "e.g. Updated budget figures" : "Optional"} />
+      <label className="block space-y-1.5">
+        <span className={labelClass}>{documentId ? "What changed" : "Note"}</span>
+        <input
+          name="note"
+          maxLength={500}
+          className={inputClass}
+          placeholder={documentId ? "e.g. Updated budget figures" : "Optional"}
+        />
       </label>
       <div className="flex items-center gap-3">
         <button type="submit" disabled={busy} className={primaryButtonClass}>
-          {busy ? (progress !== null ? `Uploading ${progress}%` : "Uploading…") : documentId ? "Upload new version" : "Upload document"}
+          {busy
+            ? progress !== null
+              ? `Uploading ${progress}%`
+              : "Uploading…"
+            : documentId
+              ? "Upload new version"
+              : "Upload document"}
         </button>
         <FormMessage error={message.error} success={message.success} />
       </div>

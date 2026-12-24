@@ -1,8 +1,10 @@
 "use client";
 
 import { useActionState, useRef } from "react";
-import { moveIssueAction } from "@/app/projects/issue-actions";
+import { moveIssueAction } from "@/actions/issues";
+import { selectClass } from "@/components/common/classes";
 import type { ActionState } from "@/server/http/action-state";
+import { cn } from "@/lib/utils";
 
 const OPTIONS = [
   { value: "todo", label: "To do" },
@@ -26,7 +28,7 @@ export function MoveSelect({ projectId, issueId, column }: { projectId: string; 
         disabled={pending}
         aria-label="Move to column"
         onChange={() => formRef.current?.requestSubmit()}
-        className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-xs text-zinc-700 disabled:opacity-50"
+        className={cn(selectClass, "h-7 w-auto pl-2 text-xs")}
       >
         {OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
@@ -34,9 +36,9 @@ export function MoveSelect({ projectId, issueId, column }: { projectId: string; 
           </option>
         ))}
       </select>
-      {pending ? <span className="text-xs text-zinc-500">Moving…</span> : null}
+      {pending ? <span className="text-xs text-muted-foreground">Moving…</span> : null}
       {state.error ? (
-        <span role="alert" className="text-xs text-red-700">
+        <span role="alert" className="text-xs text-destructive">
           {state.error}
         </span>
       ) : null}

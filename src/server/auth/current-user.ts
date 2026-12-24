@@ -1,6 +1,7 @@
 import { io } from "next/cache";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
 import { getAuth } from "@/server/auth/auth";
 import { isBypassAllowed } from "@/server/auth/bypass-rule";
 import { getEnv } from "@/server/config/env";
@@ -26,8 +27,9 @@ export function isAuthBypassEnabled(): boolean {
 /**
  * Data access layer for "who is asking". Every page, server action and route
  * handler that needs a user goes through here; never trust the client.
+ * Memoised per request: the sidebar, header, breadcrumbs and page share one lookup.
  */
-export async function getCurrentPerson(): Promise<Person | null> {
+export const getCurrentPerson = cache(async function getCurrentPerson(): Promise<Person | null> {
   // Read the request first: this marks the caller as request-time, so the build never runs auth code.
   const requestHeaders = await headers();
   // Everything after this is database work (and timestamps): never part of a prerender.
@@ -38,7 +40,7 @@ export async function getCurrentPerson(): Promise<Person | null> {
   const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) return null;
   return getActivePersonByAuthUserId(session.user.id);
-}
+});
 
 export async function requireUser(): Promise<Person> {
   const person = await getCurrentPerson();

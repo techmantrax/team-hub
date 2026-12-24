@@ -8,8 +8,18 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/", destination: "/projects", permanent: false },
+      { source: "/", destination: "/overview", permanent: false },
       { source: "/admin/people", destination: "/people", permanent: true },
+      {
+        source: "/admin/sync",
+        destination: "/settings/synchronization",
+        permanent: true,
+      },
+      {
+        source: "/settings",
+        destination: "/settings/general",
+        permanent: false,
+      },
     ];
   },
   turbopack: {

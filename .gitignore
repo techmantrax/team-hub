@@ -41,3 +41,14 @@ yarn-error.log*
 next-env.d.ts
 !.env.example
 /.data
+
+# playwright
+/test-results/
+/playwright-report/
+/playwright/.cache/
+
+# design research screenshots (third-party images: kept local, linked by URL in docs/design/visual-references.md)
+/docs/design/screenshots/*
+!/docs/design/screenshots/README.md
+/docs/design/inspiration/*
+!/docs/design/inspiration/README.md
