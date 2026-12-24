@@ -23,7 +23,7 @@ An internal engineering workspace (repo: `team-hub`): projects linked to GitHub 
 
 ## Run it locally
 
-You need Node 24+, Docker, and a **dev GitHub App** (see [docs/github-app-setup.md](docs/github-app-setup.md)).
+You need Node 24+ and Docker. For real GitHub data locally you also need the GitHub App's values (see [docs/github-app-setup.md](docs/github-app-setup.md)); without them, use the sign-in bypass below.
 
 Start MongoDB. It runs as a one-node replica set on port 27018:
 
@@ -55,6 +55,10 @@ Open http://localhost:3000 and choose **Sign in with GitHub**.
 ## Sign-in while the GitHub App isn't ready
 
 Set `DEV_AUTH_BYPASS=true` in `.env.local`. Every request then acts as one local admin, and the account menu shows "Sign-in bypassed (dev)". The bypass is refused on every Vercel deployment, previews included.
+
+## Deployment
+
+One deployment: Vercel production, built from `main` on every merge. Accounts and settings to create: [docs/deployment.md](docs/deployment.md).
 
 ## Scripts
 
@@ -104,7 +108,7 @@ docs/               architecture, design system, roadmap, decisions, GitHub App 
 
 ## Conventions
 
-- **Branches:** `main` is production and `develop` is staging. Work happens on `feature/*`, `fix/*` or `chore/*` and merges through a pull request.
+- **Branches:** one long-lived branch, `main`, which Vercel deploys to production. Work happens on `feature/*`, `fix/*` or `chore/*` and merges into `main` through a pull request.
 - **Commits:** Conventional Commits.
 - **Errors:** every API error has the shape `{ "error": { "code", "message", "field"?, "request_id" } }`. Unknown errors become a generic 500.
 - **Logs:** JSON on stdout with an `event` name. Never tokens, keys, cookies or email addresses.

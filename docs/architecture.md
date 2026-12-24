@@ -49,9 +49,10 @@ A full field-by-field reference (`database-schema.md`) is still to be written.
 
 ## Environments
 
-Local (Docker MongoDB on 27018, files on disk, jobs inline or the Inngest dev server), then
-Vercel preview and production with separate GitHub Apps, databases, Blob stores and Inngest
-keys. Variables: `ENVIRONMENT.md`. The dev sign-in bypass is refused on Vercel production.
+One deployment: Vercel production, built from `main`, with one GitHub App, one Atlas database, one
+Blob store and Inngest production keys. Locally: Docker MongoDB on 27018, files on disk, jobs
+inline or on the Inngest dev server. Variables: `ENVIRONMENT.md`; setup: `deployment.md`. The dev
+sign-in bypass is refused on every Vercel deployment.
 
 ## Testing
 
