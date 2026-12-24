@@ -67,7 +67,7 @@ describe("createIssue", () => {
     const id = await createIssue(member, gh, project.id, { repoId: web.id, title: "Fix header", body: "It wobbles", column: "in_progress" });
     const onGitHub = gh.issues.get("acme/web")![0];
     expect(onGitHub.labels).toEqual([{ name: "status: in-progress", color: "ededed" }]);
-    expect(onGitHub.body).toBe("It wobbles\n\n<sub>Written in Mantra's Workspace by dev1</sub>");
+    expect(onGitHub.body).toBe("It wobbles\n\n<sub>Written in Mantra's Tech Workspace by dev1</sub>");
     expect((await stored(id))?.column).toBe("in_progress");
     expect((await getBoard(member, project.id)).in_progress.map((c) => c.title)).toEqual(["Fix header"]);
   });
@@ -143,7 +143,7 @@ describe("edit, assign, comment", () => {
     const id = await createIssue(member, gh, project.id, { repoId: web.id, title: "Card" });
     await addComment(admin, gh, project.id, id, "Looks good");
     const detail = await getIssueDetail(member, project.id, id);
-    expect(detail.comments.map((c) => c.body)).toEqual(["Looks good\n\n<sub>Written in Mantra's Workspace by The Boss (boss)</sub>"]);
+    expect(detail.comments.map((c) => c.body)).toEqual(["Looks good\n\n<sub>Written in Mantra's Tech Workspace by The Boss (boss)</sub>"]);
     expect(detail.commentsCount).toBe(1);
     await expect(addComment(admin, gh, project.id, id, "  ")).rejects.toMatchObject({ status: 400 });
   });

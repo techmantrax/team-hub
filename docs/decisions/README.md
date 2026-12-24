@@ -136,3 +136,9 @@ At the user's request there is no separate staging or development deployment. `m
 
 ## D32. The repo and the GitHub App belong to `techmantrax`
 At the user's request (24 Dec 2026) the repo moved from `jkarthikeya56` to the "Tech at Mantra" GitHub account `techmantrax` (tech@mantra4change.com, a personal account, not an organization), with the GitHub App transferred to it as well. `GITHUB_ORG=techmantrax`. Personal-account rules from D29 apply: until the invite list exists, only `techmantrax` and `BOOTSTRAP_ADMIN_LOGINS` can sign in. `jkarthikeya56` keeps write access as a collaborator. The live deployment is Vercel project `team-hub` (https://team-hub-pink.vercel.app).
+
+## D33. Product name: "Mantra's Tech Workspace"
+Renamed from "Mantra's Workspace" at the user's request. Still one constant (`src/lib/brand.ts`, see D22): UI, page titles, Better Auth's app name, status label descriptions and the "Written in … by" line on GitHub. Earlier decisions keep the old name as written at the time.
+
+## D34. The GitHub App is public
+A private GitHub App owned by a personal account can only be authorized by that account, so `jkarthikeya56` got a GitHub 404 signing in with `techmantrax`'s app. The app is made public. Who gets into the workspace is decided by the workspace (bootstrap admins now, the invite list later), not by GitHub; webhooks and imports only touch repos linked to a project.

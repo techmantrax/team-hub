@@ -1,4 +1,4 @@
-# Mantra's Workspace
+# Mantra's Tech Workspace
 
 An internal engineering workspace (repo: `team-hub`): projects linked to GitHub repos, two-way GitHub issue sync, a board, people synced from GitHub, versioned documents and a wiki.
 

@@ -14,7 +14,7 @@ Built:
 - Overview (open issues assigned to you, projects), Settings → General, Integrations, Synchronization;
 - every existing screen moved into the shell and restyled;
 - drag-and-drop board with a "Move to" menu;
-- product renamed to Mantra's Workspace;
+- product renamed to Mantra's Tech Workspace;
 - design docs: `design/design-system.md`, `design/visual-references.md`.
 
 Acceptance criteria, all checked:
