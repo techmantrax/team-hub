@@ -1,6 +1,8 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
+import { GitHubMark } from "@/components/brand/github-mark";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 
@@ -11,7 +13,7 @@ export function SignInButton() {
     <Button
       type="button"
       size="lg"
-      className="w-full"
+      className="h-11 w-full gap-2.5 text-[15px]"
       disabled={pending}
       onClick={async () => {
         setPending(true);
@@ -19,7 +21,8 @@ export function SignInButton() {
         if (error) setPending(false);
       }}
     >
-      {pending ? "Redirecting to GitHub…" : "Sign in with GitHub"}
+      {pending ? <Loader2 className="size-4 animate-spin" /> : <GitHubMark className="size-[18px]" />}
+      {pending ? "Redirecting to GitHub…" : "Continue with GitHub"}
     </Button>
   );
 }
