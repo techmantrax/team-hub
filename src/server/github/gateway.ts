@@ -136,7 +136,6 @@ const PULL_FIELDS = `
     headRefName baseRefName headRefOid reviewDecision
     author { login avatarUrl ... on User { databaseId } }
     closingIssuesReferences(first: 20) { nodes { number repository { nameWithOwner } } }
-    commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
   }`;
 
 const PULLS_QUERY = `
@@ -174,7 +173,6 @@ type GqlPull = {
   reviewDecision: "APPROVED" | "CHANGES_REQUESTED" | "REVIEW_REQUIRED" | null;
   author: { login: string; avatarUrl: string | null; databaseId?: number } | null;
   closingIssuesReferences: { nodes: Array<{ number: number; repository: { nameWithOwner: string } }> };
-  commits: { nodes: Array<{ commit: { statusCheckRollup: { state: string } | null } }> };
 };
 
 /** GitHub's rollup states: SUCCESS, FAILURE, ERROR, PENDING, EXPECTED, or none at all. */
@@ -193,6 +191,27 @@ export function ciStateOf(rollup: string | null | undefined): CiState {
   }
 }
 
+export type CheckRunLite = { status: string; conclusion: string | null };
+export type CombinedStatusLite = { state: string; total_count: number };
+
+const FAILED_CONCLUSIONS = new Set(["failure", "timed_out", "cancelled", "action_required", "startup_failure"]);
+const PASSED_CONCLUSIONS = new Set(["success", "neutral", "skipped"]);
+
+/**
+ * One CI state for a commit, from its check runs (GitHub Actions and most CI apps)
+ * and its commit statuses (older CI tools). Failing beats running beats passing.
+ * Uses only the Checks and Commit statuses permissions; no access to code is needed.
+ */
+export function combineCi(checkRuns: CheckRunLite[], combined: CombinedStatusLite | null): CiState {
+  const statuses = combined && combined.total_count > 0 ? combined.state : null;
+  if (checkRuns.some((r) => r.status === "completed" && r.conclusion && FAILED_CONCLUSIONS.has(r.conclusion)) || statuses === "failure" || statuses === "error") {
+    return "failure";
+  }
+  if (checkRuns.some((r) => r.status !== "completed") || statuses === "pending") return "pending";
+  if (checkRuns.some((r) => r.conclusion && PASSED_CONCLUSIONS.has(r.conclusion)) || statuses === "success") return "success";
+  return "none";
+}
+
 export function toGhPull(node: GqlPull): GhPull {
   return {
     id: node.databaseId,
@@ -208,7 +227,8 @@ export function toGhPull(node: GqlPull): GhPull {
     headSha: node.headRefOid,
     reviewDecision: node.reviewDecision ? (node.reviewDecision.toLowerCase() as ReviewDecision) : null,
     linkedIssues: node.closingIssuesReferences.nodes.map((i) => ({ repo: i.repository.nameWithOwner, number: i.number })),
-    ci: ciStateOf(node.commits.nodes[0]?.commit.statusCheckRollup?.state),
+    // Filled in separately for open PRs (see combineCi): reading the commit over GraphQL needs Contents access.
+    ci: "none",
     createdAt: node.createdAt,
     updatedAt: node.updatedAt,
     closedAt: node.closedAt,
@@ -220,6 +240,24 @@ const GQL_STATE = { open: "OPEN", closed: "CLOSED", merged: "MERGED" } as const;
 
 export function createOctokitGateway(org: string): GitHubGateway {
   const octokit = () => installationOctokitForOrg(org);
+
+  /** CI state of a commit from the REST checks and statuses APIs. */
+  async function ciFor(owner: string, repo: string, sha: string): Promise<CiState> {
+    const client = await octokit();
+    const [runs, combined] = await Promise.all([
+      client.request("GET /repos/{owner}/{repo}/commits/{ref}/check-runs", { owner, repo, ref: sha, per_page: 100 }),
+      client.request("GET /repos/{owner}/{repo}/commits/{ref}/status", { owner, repo, ref: sha }),
+    ]);
+    return combineCi(
+      runs.data.check_runs.map((r) => ({ status: r.status, conclusion: r.conclusion ?? null })),
+      { state: combined.data.state, total_count: combined.data.total_count },
+    );
+  }
+
+  /** Open PRs get their CI state; for closed and merged ones it no longer matters. */
+  async function withCi(owner: string, repo: string, pull: GhPull): Promise<GhPull> {
+    return pull.state === "open" && pull.headSha ? { ...pull, ci: await ciFor(owner, repo, pull.headSha) } : pull;
+  }
 
   return {
     org,
@@ -369,7 +407,9 @@ export function createOctokitGateway(org: string): GitHubGateway {
       }>(PULLS_QUERY, { owner, name: repo, states: states.map((s) => GQL_STATE[s]), cursor });
       const pulls = result.repository?.pullRequests;
       if (!pulls) return { items: [], nextCursor: null };
-      return { items: pulls.nodes.map(toGhPull), nextCursor: pulls.pageInfo.hasNextPage ? pulls.pageInfo.endCursor : null };
+      const items: GhPull[] = [];
+      for (const node of pulls.nodes) items.push(await withCi(owner, repo, toGhPull(node)));
+      return { items, nextCursor: pulls.pageInfo.hasNextPage ? pulls.pageInfo.endCursor : null };
     },
 
     async getPull(owner, repo, number) {
@@ -379,7 +419,7 @@ export function createOctokitGateway(org: string): GitHubGateway {
         number,
       });
       const node = result.repository?.pullRequest;
-      return node ? toGhPull(node) : null;
+      return node ? withCi(owner, repo, toGhPull(node)) : null;
     },
   };
 }

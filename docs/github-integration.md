@@ -32,7 +32,7 @@ project is created, or linked later from its Overview.
 | Repo renamed, transferred, deleted, removed from the app | Repo record | GitHub → here | Webhooks |
 
 | Pull requests: title, state (open, draft, merged, closed), author, branches, review decision, issues they close | Project "Pull requests" tab, issue page, board card badge | GitHub → here | Import (all open PRs every run, closed/merged since the last sync), `pull_request` and `pull_request_review` webhooks |
-| CI result of each PR's latest commit (checks and statuses combined) | Same places | GitHub → here | Import, `check_suite`, `check_run` and `status` webhooks |
+| CI result of each open PR's latest commit (check runs and commit statuses combined) | Same places | GitHub → here | Import, `check_suite`, `check_run` and `status` webhooks; read from the REST checks and statuses APIs (no access to code needed) |
 
 Pull requests are read over GitHub's GraphQL API: one query returns the PR, the issues it closes
 (including ones linked in GitHub's sidebar, not only "Fixes #12") and the combined CI state. Only

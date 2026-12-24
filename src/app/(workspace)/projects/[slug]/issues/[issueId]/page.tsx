@@ -164,7 +164,7 @@ async function IssueView({ params }: Pick<PageProps<"/projects/[slug]/issues/[is
                       </span>
                     </a>
                     <div className="flex items-center gap-2 pl-5">
-                      <CiStatus ci={pull.ci} withLabel />
+                      {pull.state === "open" ? <CiStatus ci={pull.ci} withLabel /> : null}
                       <ReviewStatus decision={pull.reviewDecision} />
                     </div>
                   </li>

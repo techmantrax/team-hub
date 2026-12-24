@@ -1,6 +1,7 @@
 import { isValidObjectId } from "mongoose";
 import type { GitHubGateway, PullState } from "@/server/github/gateway";
-import { applyComment, applyIssue, type ApplyResult } from "@/server/issues/apply";
+import { applyComment, applyIssue, issueNumberFromUrl, type ApplyResult } from "@/server/issues/apply";
+import { getIssueModel } from "@/server/issues/issue.model";
 import { logger, type Logger } from "@/server/log/logger";
 import { getRepoModel } from "@/server/projects/project.model";
 import { applyPull } from "@/server/pulls/apply";
@@ -70,8 +71,14 @@ export async function importRepo(
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     const result = await step(`comments-page-${page}`, async () => {
       const { items, hasNext } = await gh.listCommentsPage(repo.owner, repo.name, page, since);
+      // GitHub's comment list also has pull request conversation comments; keep only comments on our issues.
+      const Issues = await getIssueModel();
+      const issueNumbers = new Set<number>(await Issues.distinct("number", { repoId: repo.id }));
       const counts = zero();
-      for (const item of items) counts[await applyComment(ref, item)] += 1;
+      for (const item of items) {
+        const number = issueNumberFromUrl(item.issue_url);
+        counts[number !== null && issueNumbers.has(number) ? await applyComment(ref, item) : "skipped"] += 1;
+      }
       return { counts, hasNext };
     });
     add(comments, result.counts);
