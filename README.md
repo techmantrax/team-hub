@@ -1,0 +1,88 @@
+# Team Hub
+
+An internal workspace for the team: projects linked to GitHub repos, two-way GitHub issue sync, a board, people synced from GitHub, versioned documents and a wiki.
+
+**Stack:** Next.js 16 · TypeScript · MongoDB (Atlas) · Mongoose · Better Auth (GitHub App sign-in) · Octokit · Inngest (from M3) · Vercel Blob (from M5) · Vercel hosting.
+
+## Status
+
+| Milestone | Scope | State |
+|---|---|---|
+| M1 Skeleton | GitHub sign-in limited to org members, Admin/Member roles, People page, health checks, CI | done |
+| M2 People + projects | Sync org members and teams, projects, link repos, create status labels | next |
+| M3 Inbound sync | Import issues, webhooks through Inngest, sync log | |
+| M4 Outbound + board | Edit issues here and write them to GitHub, board, person view, sync status screen | |
+| M5 Documents | Upload, versions, timeline (Vercel Blob) | |
+| M6 Wiki | Page tree, editor, versions, edit lock | |
+| M7 Go-live | Vercel prod, Atlas backups, alerts, security check | |
+
+## Run it locally
+
+You need Node 24+, Docker, and a **dev GitHub App** (see [docs/github-app-setup.md](docs/github-app-setup.md)).
+
+Start MongoDB. It runs as a one-node replica set on port 27018:
+
+```sh
+docker compose up -d
+```
+
+Create your local env file, then fill in the GitHub App values and your GitHub login:
+
+```sh
+cp .env.example .env.local
+```
+
+```sh
+openssl rand -base64 32
+```
+
+Put that output in `BETTER_AUTH_SECRET`. Every variable is explained in [ENVIRONMENT.md](ENVIRONMENT.md).
+
+Install and run:
+
+```sh
+npm install
+npm run dev
+```
+
+Open http://localhost:3000 and choose **Sign in with GitHub**.
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Generates route types, then runs `tsc` |
+| `npm test` | Vitest. Database tests start a throwaway in-memory MongoDB replica set |
+| `npm run build` | Production build |
+
+CI runs lint, typecheck, test and build on every pull request.
+
+## Code layout
+
+```
+src/app/            pages and route handlers (kept thin)
+src/server/         all business logic
+  auth/             Better Auth setup, sign-in check, current-user helpers
+  config/           validated environment variables
+  db/               the shared MongoClient and Mongoose connection
+  github/           GitHub App client (org membership, user profile)
+  health/           readiness check
+  http/             one error format for every API
+  log/              structured JSON logs (pino)
+  people/           people, roles, who may sign in
+src/proxy.ts        signed-out redirect only; real checks live in src/server/auth
+tests/              Vitest
+docs/               GitHub App setup, decisions
+```
+
+## Conventions
+
+- **Branches:** `main` is production and `develop` is staging. Work happens on `feature/*`, `fix/*` or `chore/*` and merges through a pull request.
+- **Commits:** Conventional Commits.
+- **Errors:** every API error has the shape `{ "error": { "code", "message", "field"?, "request_id" } }`. Unknown errors become a generic 500.
+- **Logs:** JSON on stdout with an `event` name. Never tokens, keys, cookies or email addresses.
+- **Access:** every page, server action and route handler re-checks the user on the server (`src/server/auth/current-user.ts`). Admin-only pages return 404 to members.
+- **Health:** `GET /health/live` and `GET /health/ready` (pings MongoDB, 503 if it can't).
+- **Decisions:** [docs/decisions.md](docs/decisions.md).
