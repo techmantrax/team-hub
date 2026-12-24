@@ -7,6 +7,7 @@ import { getDb, getMongoClient } from "@/server/db/mongo";
 import { fetchGitHubUser, isOrgMember } from "@/server/github/app";
 import { logger } from "@/server/log/logger";
 import { recordSignIn } from "@/server/people/people.service";
+import { githubAccountEmail } from "@/server/auth/github-email";
 import { checkSignIn, type GitHubAccount } from "@/server/auth/sign-in-check";
 import { PRODUCT_NAME } from "@/lib/brand";
 
@@ -45,6 +46,8 @@ function createAuth() {
       github: {
         clientId: env.GITHUB_APP_CLIENT_ID,
         clientSecret: env.GITHUB_APP_CLIENT_SECRET,
+        // A private GitHub email must not block sign-in: see githubAccountEmail.
+        mapProfileToUser: (profile) => ({ email: githubAccountEmail(profile) }),
       },
     },
     session: {
