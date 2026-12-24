@@ -1,6 +1,6 @@
 # Architecture
 
-Mantra's Workspace is one Next.js application (a modular monolith) on Vercel, with MongoDB Atlas
+Mantra's Tech Workspace is one Next.js application (a modular monolith) on Vercel, with MongoDB Atlas
 for data, Vercel Blob for files, Inngest for background jobs and a GitHub App for repo access.
 Decisions behind each choice are in [decisions/](decisions/README.md).
 

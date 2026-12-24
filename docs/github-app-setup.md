@@ -1,6 +1,6 @@
 # GitHub App setup
 
-Mantra's Workspace uses **one GitHub App** for two jobs:
+Mantra's Tech Workspace uses **one GitHub App** for two jobs:
 
 1. **Sign-in**: people log in with GitHub through the app's OAuth credentials.
 2. **Access and sync**: the app's installation syncs issues, comments, pull requests and CI status, and (on an org) checks membership.
@@ -17,7 +17,7 @@ GitHub → **Settings → Developer settings → GitHub Apps → New GitHub App*
 
 | Field | Value |
 |---|---|
-| GitHub App name | `Mantra Workspace` (must be unique on GitHub; add a suffix if taken) |
+| GitHub App name | `Tech Mantra Workspace` (must be unique on GitHub; the live one is `tech-mantra-workspace`) |
 | Homepage URL | `https://<your-project>.vercel.app` |
 | Callback URL 1 | `https://<your-project>.vercel.app/api/auth/callback/github` |
 | Callback URL 2 (click **Add Callback URL**) | `http://localhost:3000/api/auth/callback/github` |
@@ -46,7 +46,7 @@ Tick **Issues**, **Issue comment**, **Label**, **Repository**, **Pull request**,
 
 > **Adding permissions later:** if the app already exists, add the new permissions and events on its settings page. GitHub then asks the account or org owner to **accept the new permissions** on the installation (Settings → Applications → Installed GitHub Apps). Until they accept, PR and CI sync answer "Resource not accessible by integration".
 
-**Where can this GitHub App be installed?** → *Only on this account*. This works only when the app owner is also the org; read the note above.
+**Where can this GitHub App be installed?** → **Any account** (a public app). On a personal account (like `techmantrax`) a *private* app can only be used by that account itself: everyone else gets a GitHub 404 when they try to sign in. Making it public lets your team sign in with their own GitHub accounts; the workspace still decides who gets in (`BOOTSTRAP_ADMIN_LOGINS`, and later the invite list), and it ignores repos that aren't linked to a project, so someone installing the app elsewhere sees nothing here. If the app already exists: app settings → **Advanced** → **Make public**.
 
 ## 2. Collect the credentials
 

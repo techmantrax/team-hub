@@ -1,6 +1,6 @@
 # Design system
 
-How Mantra's Workspace looks, and the rules that keep every screen consistent. Read this before
+How Mantra's Tech Workspace looks, and the rules that keep every screen consistent. Read this before
 building or restyling a page. The tokens live in `src/app/globals.css`; components in
 `src/components/ui` (shadcn/ui, Radix base) and `src/components/common`.
 

@@ -1,6 +1,6 @@
 # GitHub integration
 
-How Mantra's Workspace talks to GitHub: what is synced today, how, and what can be added.
+How Mantra's Tech Workspace talks to GitHub: what is synced today, how, and what can be added.
 Setup steps for the GitHub App are in [github-app-setup.md](github-app-setup.md).
 
 ## How it connects

@@ -155,7 +155,8 @@ test.describe("small screens", () => {
 test.describe("routes outside the workspace", () => {
   test("sign-in renders on its own, without the shell", async ({ page }) => {
     await page.goto("/sign-in");
-    await expect(page.getByRole("heading", { name: "Sign in to Mantra's Workspace" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue with GitHub" })).toBeVisible();
     await expect(page.locator('[data-slot="sidebar"]')).toHaveCount(0);
   });
 
