@@ -1,6 +1,6 @@
 import { composePaginateRest } from "@octokit/plugin-paginate-rest";
 import { getEnv } from "@/server/config/env";
-import { installationOctokitForOrg } from "@/server/github/app";
+import { findInstallation, installationOctokitForOrg } from "@/server/github/app";
 
 export type GhUser = { id: number; login: string; avatarUrl: string | null };
 export type GhTeam = { id: number; slug: string; name: string; memberIds: number[] };
@@ -48,6 +48,36 @@ export type GhComment = {
 
 export type Page<T> = { items: T[]; hasNext: boolean };
 
+/** Combined result of a PR head commit's checks and statuses. */
+export type CiState = "success" | "failure" | "pending" | "none";
+export type PullState = "open" | "closed" | "merged";
+export type ReviewDecision = "approved" | "changes_requested" | "review_required" | null;
+
+/** A pull request as we read it from GitHub's GraphQL API (one query gives PR, linked issues and CI). */
+export type GhPull = {
+  id: number;
+  nodeId: string;
+  number: number;
+  title: string;
+  url: string;
+  state: PullState;
+  draft: boolean;
+  author: { id: number | null; login: string; avatarUrl: string | null } | null;
+  headRef: string;
+  baseRef: string;
+  headSha: string;
+  reviewDecision: ReviewDecision;
+  /** Issues this PR closes when merged ("Fixes #12" or linked in GitHub's sidebar), with their repo. */
+  linkedIssues: Array<{ repo: string; number: number }>;
+  ci: CiState;
+  createdAt: string;
+  updatedAt: string;
+  closedAt: string | null;
+  mergedAt: string | null;
+};
+
+export type PullPage = { items: GhPull[]; nextCursor: string | null };
+
 /**
  * Everything the app asks GitHub, behind one interface so services can be
  * tested with a fake and pages can show "not connected" when the app isn't set up.
@@ -75,6 +105,10 @@ export interface GitHubGateway {
   removeLabel(owner: string, repo: string, number: number, label: string): Promise<void>;
   getIssue(owner: string, repo: string, number: number): Promise<GhIssue>;
   createComment(owner: string, repo: string, number: number, body: string): Promise<GhComment>;
+
+  // Pull requests (read only). Newest update first; `states` picks open, closed and/or merged.
+  listPullsPage(owner: string, repo: string, options: { states: PullState[]; cursor: string | null }): Promise<PullPage>;
+  getPull(owner: string, repo: string, number: number): Promise<GhPull | null>;
 }
 
 export type GitHubConnection = { connected: true; gateway: GitHubGateway } | { connected: false; missing: string[] };
@@ -96,6 +130,94 @@ function statusOf(error: unknown): number | undefined {
     : undefined;
 }
 
+const PULL_FIELDS = `
+  fragment PullFields on PullRequest {
+    databaseId id number title url state isDraft mergedAt closedAt createdAt updatedAt
+    headRefName baseRefName headRefOid reviewDecision
+    author { login avatarUrl ... on User { databaseId } }
+    closingIssuesReferences(first: 20) { nodes { number repository { nameWithOwner } } }
+    commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+  }`;
+
+const PULLS_QUERY = `
+  query Pulls($owner: String!, $name: String!, $states: [PullRequestState!], $cursor: String) {
+    repository(owner: $owner, name: $name) {
+      pullRequests(first: 50, after: $cursor, states: $states, orderBy: { field: UPDATED_AT, direction: DESC }) {
+        pageInfo { hasNextPage endCursor }
+        nodes { ...PullFields }
+      }
+    }
+  }
+  ${PULL_FIELDS}`;
+
+const PULL_QUERY = `
+  query Pull($owner: String!, $name: String!, $number: Int!) {
+    repository(owner: $owner, name: $name) { pullRequest(number: $number) { ...PullFields } }
+  }
+  ${PULL_FIELDS}`;
+
+type GqlPull = {
+  databaseId: number;
+  id: string;
+  number: number;
+  title: string;
+  url: string;
+  state: "OPEN" | "CLOSED" | "MERGED";
+  isDraft: boolean;
+  mergedAt: string | null;
+  closedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  headRefName: string;
+  baseRefName: string;
+  headRefOid: string;
+  reviewDecision: "APPROVED" | "CHANGES_REQUESTED" | "REVIEW_REQUIRED" | null;
+  author: { login: string; avatarUrl: string | null; databaseId?: number } | null;
+  closingIssuesReferences: { nodes: Array<{ number: number; repository: { nameWithOwner: string } }> };
+  commits: { nodes: Array<{ commit: { statusCheckRollup: { state: string } | null } }> };
+};
+
+/** GitHub's rollup states: SUCCESS, FAILURE, ERROR, PENDING, EXPECTED, or none at all. */
+export function ciStateOf(rollup: string | null | undefined): CiState {
+  switch (rollup) {
+    case "SUCCESS":
+      return "success";
+    case "FAILURE":
+    case "ERROR":
+      return "failure";
+    case "PENDING":
+    case "EXPECTED":
+      return "pending";
+    default:
+      return "none";
+  }
+}
+
+export function toGhPull(node: GqlPull): GhPull {
+  return {
+    id: node.databaseId,
+    nodeId: node.id,
+    number: node.number,
+    title: node.title,
+    url: node.url,
+    state: node.state === "MERGED" ? "merged" : node.state === "CLOSED" ? "closed" : "open",
+    draft: node.isDraft,
+    author: node.author ? { id: node.author.databaseId ?? null, login: node.author.login, avatarUrl: node.author.avatarUrl ?? null } : null,
+    headRef: node.headRefName,
+    baseRef: node.baseRefName,
+    headSha: node.headRefOid,
+    reviewDecision: node.reviewDecision ? (node.reviewDecision.toLowerCase() as ReviewDecision) : null,
+    linkedIssues: node.closingIssuesReferences.nodes.map((i) => ({ repo: i.repository.nameWithOwner, number: i.number })),
+    ci: ciStateOf(node.commits.nodes[0]?.commit.statusCheckRollup?.state),
+    createdAt: node.createdAt,
+    updatedAt: node.updatedAt,
+    closedAt: node.closedAt,
+    mergedAt: node.mergedAt,
+  };
+}
+
+const GQL_STATE = { open: "OPEN", closed: "CLOSED", merged: "MERGED" } as const;
+
 export function createOctokitGateway(org: string): GitHubGateway {
   const octokit = () => installationOctokitForOrg(org);
 
@@ -103,6 +225,11 @@ export function createOctokitGateway(org: string): GitHubGateway {
     org,
 
     async listOrgMembers() {
+      // A personal account has no members list: the account owner is the only one.
+      if ((await findInstallation(org)).kind === "user") {
+        const { data } = await (await octokit()).request("GET /users/{username}", { username: org });
+        return [{ id: Number(data.id), login: data.login, avatarUrl: data.avatar_url ?? null }];
+      }
       const members = await composePaginateRest(await octokit(), "GET /orgs/{org}/members", { org, per_page: 100 });
       return members.map((m) => ({ id: Number(m.id), login: m.login, avatarUrl: m.avatar_url ?? null }));
     },
@@ -113,6 +240,7 @@ export function createOctokitGateway(org: string): GitHubGateway {
     },
 
     async listOrgTeams() {
+      if ((await findInstallation(org)).kind === "user") return [];
       const client = await octokit();
       const teams = await composePaginateRest(client, "GET /orgs/{org}/teams", { org, per_page: 100 });
       const result: GhTeam[] = [];
@@ -233,6 +361,25 @@ export function createOctokitGateway(org: string): GitHubGateway {
         body,
       });
       return data as unknown as GhComment;
+    },
+
+    async listPullsPage(owner, repo, { states, cursor }) {
+      const result = await (await octokit()).graphql<{
+        repository: { pullRequests: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: GqlPull[] } } | null;
+      }>(PULLS_QUERY, { owner, name: repo, states: states.map((s) => GQL_STATE[s]), cursor });
+      const pulls = result.repository?.pullRequests;
+      if (!pulls) return { items: [], nextCursor: null };
+      return { items: pulls.nodes.map(toGhPull), nextCursor: pulls.pageInfo.hasNextPage ? pulls.pageInfo.endCursor : null };
+    },
+
+    async getPull(owner, repo, number) {
+      const result = await (await octokit()).graphql<{ repository: { pullRequest: GqlPull | null } | null }>(PULL_QUERY, {
+        owner,
+        name: repo,
+        number,
+      });
+      const node = result.repository?.pullRequest;
+      return node ? toGhPull(node) : null;
     },
   };
 }

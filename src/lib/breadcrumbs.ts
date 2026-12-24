@@ -36,6 +36,7 @@ const PROJECT_TABS: Record<string, string> = {
   board: "Board",
   backlog: "Backlog",
   issues: "Issues",
+  pulls: "Pull requests",
   people: "Who's on what",
   docs: "Documents",
   wiki: "Wiki",

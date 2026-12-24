@@ -8,6 +8,7 @@ import { COLUMNS, isStatusLabel, labelFor, type Column } from "@/server/issues/s
 import { logger, type Logger } from "@/server/log/logger";
 import type { Person } from "@/server/people/people.service";
 import { getProjectModel, getRepoModel } from "@/server/projects/project.model";
+import { pullSummariesFor, type PullSummary } from "@/server/pulls/pulls.service";
 import { recordSyncEvent } from "@/server/sync/sync-log";
 import { PRODUCT_NAME } from "@/lib/brand";
 
@@ -26,6 +27,8 @@ export type IssueCard = {
   commentsCount: number;
   htmlUrl: string;
   updatedAt: Date;
+  /** Pull requests that close this issue. Only filled on the board. */
+  pulls?: PullSummary;
 };
 
 export type IssueDetail = IssueCard & {
@@ -101,8 +104,13 @@ export async function getBoard(actor: Person, projectId: string, filters: BoardF
   }
 
   const docs = await Issues.find(filter).sort({ githubUpdatedAt: -1 }).limit(1000).lean();
+  const summaries = await pullSummariesFor(docs.map((d) => ({ repoId: d.repoId.toString(), number: d.number })));
   const board = { todo: [], in_progress: [], review: [], done: [], doneShownSince: doneSince } as Board;
-  for (const doc of docs) board[doc.column as Column].push(toCard(doc as StoredIssue, repoNames));
+  for (const doc of docs) {
+    const card = toCard(doc as StoredIssue, repoNames);
+    const pulls = summaries.get(`${card.repoId}#${card.number}`);
+    board[doc.column as Column].push(pulls ? { ...card, pulls } : card);
+  }
   return board;
 }
 

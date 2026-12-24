@@ -31,7 +31,13 @@ project is created, or linked later from its Overview.
 | Label renames and deletes | Labels on issues | GitHub → here | Webhooks |
 | Repo renamed, transferred, deleted, removed from the app | Repo record | GitHub → here | Webhooks |
 
-Pull requests are skipped for now: GitHub returns them in the issues API and we filter them out.
+| Pull requests: title, state (open, draft, merged, closed), author, branches, review decision, issues they close | Project "Pull requests" tab, issue page, board card badge | GitHub → here | Import (all open PRs every run, closed/merged since the last sync), `pull_request` and `pull_request_review` webhooks |
+| CI result of each PR's latest commit (checks and statuses combined) | Same places | GitHub → here | Import, `check_suite`, `check_run` and `status` webhooks |
+
+Pull requests are read over GitHub's GraphQL API: one query returns the PR, the issues it closes
+(including ones linked in GitHub's sidebar, not only "Fixes #12") and the combined CI state. Only
+issues in the PR's own repo are linked. A CI result is tied to the PR's head commit, so a late
+result for an older commit never overwrites the current one.
 
 **Import** runs when a repo is linked: every issue and comment, 100 per page, each page a
 retried step (Inngest). **Webhooks** keep things current: verified, stored once per delivery,
@@ -40,11 +46,12 @@ each repo's last good sync. The newest GitHub `updated_at` always wins, so repla
 
 ## What can be added
 
-Ordered by how much the team would use it. Each needs one more permission on the GitHub App
-(re-approved by the org once) and its webhook events.
+Pull requests and CI status are done (above). Next, ordered by how much the team would use it.
+Most need one more permission on the GitHub App (accepted by the account or org owner once) and
+its webhook events.
 
-1. **Pull requests:** title, state (open, draft, merged, closed), author, reviewers, branch, linked issues ("Fixes #12"). Shown on the issue page and as a small PR badge on board cards. Permission: Pull requests (read). Events: `pull_request`, `pull_request_review`.
-2. **CI status:** passing or failing checks on each PR. Permission: Checks and Commit statuses (read). Events: `check_suite`, `status`.
+1. **Check details:** which check failed, with a link to its log.
+2. **Reviewers:** who is asked to review, and each reviewer's verdict.
 3. **Milestones and due dates:** filter the board and backlog by milestone. Already in the issue payload; needs a column in our model.
 4. **Sub-issues, issue types and fields:** GitHub's parent/child issues and issue types map to our planned parent/child and type. Read through the GraphQL API.
 5. **Iterations (sprints):** from GitHub Projects iteration fields, for the sprints feature.

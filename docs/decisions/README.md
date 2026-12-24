@@ -124,3 +124,9 @@ At the user's request (24 Dec, later the same day) demo mode was taken out again
 
 ## D28. The sign-in bypass is refused on every Vercel deployment
 Before, only `VERCEL_ENV=production` refused `DEV_AUTH_BYPASS`. A preview deployment with the bypass on would have made anyone with the link an admin, so the bypass now works only when `VERCEL_ENV` is not set at all (local development).
+
+## D29. The GitHub App works on a personal account
+`GITHUB_ORG` may name an organization or a personal account. The app looks up `/orgs/{org}/installation` and, on 404, `/users/{login}/installation`. On a personal account there is no member list: people sync returns the owner only, teams are empty, and the membership check accepts only the owner (plus `BOOTSTRAP_ADMIN_LOGINS`). The invite list (D14) will let others in.
+
+## D30. Pull requests and CI over GraphQL, read only
+PRs are read with one GraphQL query per page (50), which also returns the issues each PR closes (including sidebar links) and the head commit's combined CI rollup. Import reads every open PR each run (so CI and review state stay current) and closed/merged PRs since the last sync. Webhooks (`pull_request`, `pull_request_review`, `check_suite`, `check_run`, `status`) re-read the affected PRs rather than trusting payloads, which lack CI and links. PR fields use newest-`updatedAt`-wins; the CI result is stored with the commit it belongs to and the time it was read, so neither an older read nor a result for an older commit can overwrite the current one. Only links to issues in the PR's own repo count. No writes to PRs.

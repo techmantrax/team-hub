@@ -1,11 +1,14 @@
 import { verify } from "@octokit/webhooks-methods";
 import { Schema, type InferSchemaType } from "mongoose";
 import { modelGetter } from "@/server/db/model";
-import type { GhComment, GhIssue } from "@/server/github/gateway";
+import { getGitHubConnection, type GhComment, type GhIssue, type GitHubGateway } from "@/server/github/gateway";
+import { AppError } from "@/server/http/errors";
 import { applyComment, applyIssue, deleteComment, deleteIssue, removeLabel, renameLabel } from "@/server/issues/apply";
 import { getIssueModel } from "@/server/issues/issue.model";
 import { logger, type Logger } from "@/server/log/logger";
 import { getRepoModel } from "@/server/projects/project.model";
+import { applyPull } from "@/server/pulls/apply";
+import { getPullModel } from "@/server/pulls/pull.model";
 import { recordSyncEvent } from "@/server/sync/sync-log";
 
 /**
@@ -87,10 +90,26 @@ type Payload = {
   label?: { name: string; color: string };
   changes?: { name?: { from: string }; new_issue?: GhIssue; new_repository?: { id: number } };
   repositories_removed?: Array<{ id: number; full_name: string }>;
+  pull_request?: { number: number };
+  check_suite?: { head_sha: string; pull_requests?: Array<{ number: number }> };
+  check_run?: { head_sha: string; pull_requests?: Array<{ number: number }> };
+  sha?: string;
+};
+
+/** Where pull request events re-read the PR. Tests pass a fake. */
+export type GatewayResolver = () => GitHubGateway | null;
+
+const defaultGateway: GatewayResolver = () => {
+  const connection = getGitHubConnection();
+  return connection.connected ? connection.gateway : null;
 };
 
 /** Handles one stored delivery. Safe to run twice. Throws on failure so the job retries. */
-export async function processDelivery(deliveryId: string, log: Logger = logger): Promise<"ok" | "ignored" | "already_done"> {
+export async function processDelivery(
+  deliveryId: string,
+  log: Logger = logger,
+  resolveGateway: GatewayResolver = defaultGateway,
+): Promise<"ok" | "ignored" | "already_done"> {
   const Deliveries = await getDeliveryModel();
   const delivery = await Deliveries.findOne({ deliveryId }).lean();
   if (!delivery) {
@@ -100,7 +119,7 @@ export async function processDelivery(deliveryId: string, log: Logger = logger):
   if (delivery.status === "ok" || delivery.status === "ignored") return "already_done";
 
   try {
-    const outcome = await handle(delivery.event, delivery.payload as Payload);
+    const outcome = await handle(delivery.event, delivery.payload as Payload, resolveGateway);
     await Deliveries.updateOne(
       { deliveryId },
       { $set: { status: outcome, processedAt: new Date(), error: null }, $inc: { attempts: 1 } },
@@ -136,7 +155,37 @@ async function touchRepo(repoId: unknown): Promise<void> {
   await Repos.updateOne({ _id: repoId }, { $set: { lastWebhookAt: new Date() } });
 }
 
-async function handle(event: string, payload: Payload): Promise<"ok" | "ignored"> {
+type LinkedRepo = NonNullable<Awaited<ReturnType<typeof linkedRepo>>>;
+
+function requireGateway(resolveGateway: GatewayResolver): GitHubGateway {
+  const gh = resolveGateway();
+  // Retried by the job runner; it only happens if the app's settings were removed after the webhook arrived.
+  if (!gh) throw new AppError(503, "GITHUB_NOT_CONNECTED", "GitHub is not connected, so the pull request can't be read.");
+  return gh;
+}
+
+/** Re-reads PRs from GitHub (PR events carry no CI or linked issues) and applies them. */
+async function refreshPulls(repo: LinkedRepo, numbers: number[], gh: GitHubGateway): Promise<number> {
+  const ref = { id: repo._id, projectId: repo.projectId, fullName: repo.fullName };
+  let applied = 0;
+  for (const number of [...new Set(numbers)]) {
+    const pull = await gh.getPull(repo.owner, repo.name, number);
+    if (pull) {
+      await applyPull(ref, pull);
+      applied += 1;
+    }
+  }
+  return applied;
+}
+
+/** A check or status finished for a commit: refresh every PR whose head is that commit. */
+async function refreshPullsForCommit(repo: LinkedRepo, sha: string | undefined, numbers: number[], gh: GitHubGateway) {
+  const Pulls = await getPullModel();
+  const known = sha ? await Pulls.find({ repoId: repo._id, headSha: sha }, { number: 1 }).lean() : [];
+  return refreshPulls(repo, [...numbers, ...known.map((p) => p.number)], gh);
+}
+
+async function handle(event: string, payload: Payload, resolveGateway: GatewayResolver): Promise<"ok" | "ignored"> {
   switch (event) {
     case "issues": {
       const repo = await linkedRepo(payload.repository?.id);
@@ -198,10 +247,34 @@ async function handle(event: string, payload: Payload): Promise<"ok" | "ignored"
         await Repos.updateOne({ _id: repo._id }, { $set: { projectId: null, updatedBy: "github" } });
         const Issues = await getIssueModel();
         await Issues.updateMany({ repoId: repo._id }, { $set: { projectId: null } });
+        await (await getPullModel()).updateMany({ repoId: repo._id }, { $set: { projectId: null } });
         await recordSyncEvent({ kind: "webhook", direction: "in", status: "failed", repoId: repo._id, subject: repo.fullName, message: "Repo was deleted on GitHub and has been unlinked" });
         return "ok";
       }
       return "ignored";
+    }
+
+    case "pull_request":
+    case "pull_request_review": {
+      const repo = await linkedRepo(payload.repository?.id);
+      if (!repo || !payload.pull_request) return "ignored";
+      await refreshPulls(repo, [payload.pull_request.number], requireGateway(resolveGateway));
+      await touchRepo(repo._id);
+      return "ok";
+    }
+
+    case "check_suite":
+    case "check_run":
+    case "status": {
+      const repo = await linkedRepo(payload.repository?.id);
+      if (!repo) return "ignored";
+      const source = payload.check_suite ?? payload.check_run;
+      const sha = source?.head_sha ?? payload.sha;
+      const numbers = (source?.pull_requests ?? []).map((p) => p.number);
+      if (!sha && numbers.length === 0) return "ignored";
+      const refreshed = await refreshPullsForCommit(repo, sha, numbers, requireGateway(resolveGateway));
+      await touchRepo(repo._id);
+      return refreshed > 0 ? "ok" : "ignored";
     }
 
     case "installation_repositories": {

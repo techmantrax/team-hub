@@ -1,4 +1,4 @@
-import { BookOpen, FileText, House, Kanban, LayoutList, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, FileText, GitPullRequest, House, Kanban, LayoutList, Users, type LucideIcon } from "lucide-react";
 
 /**
  * Navigation the whole app shares (sidebar, Go-to menu, project tabs).
@@ -34,6 +34,7 @@ export const SETTINGS_NAV: SettingsItem[] = [
 export const PROJECT_TABS = [
   { key: "overview", label: "Overview", path: "", icon: LayoutList },
   { key: "board", label: "Board", path: "/board", icon: Kanban },
+  { key: "pulls", label: "Pull requests", path: "/pulls", icon: GitPullRequest },
   { key: "people", label: "Who's on what", path: "/people", icon: Users },
   { key: "docs", label: "Documents", path: "/docs", icon: FileText },
   { key: "wiki", label: "Wiki", path: "/wiki", icon: BookOpen },

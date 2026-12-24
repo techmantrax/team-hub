@@ -1,8 +1,9 @@
 import { isValidObjectId } from "mongoose";
-import type { GitHubGateway } from "@/server/github/gateway";
+import type { GitHubGateway, PullState } from "@/server/github/gateway";
 import { applyComment, applyIssue, type ApplyResult } from "@/server/issues/apply";
 import { logger, type Logger } from "@/server/log/logger";
 import { getRepoModel } from "@/server/projects/project.model";
+import { applyPull } from "@/server/pulls/apply";
 import { recordSyncEvent } from "@/server/sync/sync-log";
 
 /**
@@ -19,14 +20,15 @@ const zero = (): Counts => ({ created: 0, updated: 0, stale: 0, skipped: 0 });
 const MAX_PAGES = 200;
 
 /**
- * Pulls a repo's issues and comments from GitHub into our copy.
+ * Pulls a repo's issues, comments and pull requests from GitHub into our copy.
  * Full import when `since` is empty; otherwise only what changed since then.
+ * Open pull requests are read every time, so their CI and review state stay current.
  */
 export async function importRepo(
   repoId: string,
   gh: GitHubGateway,
   options: { since?: string | null; actor?: string; step?: StepRunner; log?: Logger } = {},
-): Promise<{ issues: Counts; comments: Counts }> {
+): Promise<{ issues: Counts; comments: Counts; pulls: Counts }> {
   const step = options.step ?? runInline;
   const log = options.log ?? logger;
   const actor = options.actor ?? "system";
@@ -48,7 +50,7 @@ export async function importRepo(
   });
   if (!repo) {
     log.warn({ event: "import_skipped", repo_id: repoId }, "repo not found");
-    return { issues: zero(), comments: zero() };
+    return { issues: zero(), comments: zero(), pulls: zero() };
   }
   const ref = { id: repo.id, projectId: repo.projectId };
 
@@ -76,6 +78,33 @@ export async function importRepo(
     if (!result.hasNext) break;
   }
 
+  const pulls = zero();
+  const pullRef = { ...ref, fullName: repo.fullName };
+  const readPulls = async (label: string, states: PullState[], stopBefore?: Date) => {
+    let cursor: string | null = null;
+    for (let page = 1; page <= MAX_PAGES; page += 1) {
+      const result: { counts: Counts; nextCursor: string | null } = await step(`${label}-page-${page}`, async () => {
+        const { items, nextCursor } = await gh.listPullsPage(repo.owner, repo.name, { states, cursor });
+        const counts = zero();
+        let reachedOld = false;
+        for (const item of items) {
+          // Newest first: once a PR is older than the last sync, everything after it is too.
+          if (stopBefore && new Date(item.updatedAt) < stopBefore) {
+            reachedOld = true;
+            break;
+          }
+          counts[await applyPull(pullRef, item)] += 1;
+        }
+        return { counts, nextCursor: reachedOld ? null : nextCursor };
+      });
+      add(pulls, result.counts);
+      cursor = result.nextCursor;
+      if (!cursor) break;
+    }
+  };
+  await readPulls("pulls-open", ["open"]);
+  await readPulls("pulls-closed", ["closed", "merged"], since);
+
   await step("finish", async () => {
     const Repos = await getRepoModel();
     await Repos.updateOne(
@@ -89,11 +118,11 @@ export async function importRepo(
       repoId: repo.id,
       subject: repo.fullName,
       actor,
-      message: `${since ? "Changes" : "Full import"}: ${issues.created} new and ${issues.updated} updated issues, ${comments.created + comments.updated} comments`,
+      message: `${since ? "Changes" : "Full import"}: ${issues.created} new and ${issues.updated} updated issues, ${comments.created + comments.updated} comments, ${pulls.created + pulls.updated} pull requests`,
     });
   });
-  log.info({ event: "repo_imported", repo: repo.fullName, issues, comments, incremental: Boolean(since) }, "repo imported");
-  return { issues, comments };
+  log.info({ event: "repo_imported", repo: repo.fullName, issues, comments, pulls, incremental: Boolean(since) }, "repo imported");
+  return { issues, comments, pulls };
 }
 
 /** Called when an import has failed for good (after retries). */

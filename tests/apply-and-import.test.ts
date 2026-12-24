@@ -107,7 +107,7 @@ describe("importRepo", () => {
 
     expect(result.issues).toEqual({ created: 3, updated: 0, stale: 0, skipped: 1 });
     expect(result.comments.created).toBe(2);
-    expect(steps).toEqual(["load-repo", "issues-page-1", "issues-page-2", "comments-page-1", "finish"]);
+    expect(steps).toEqual(["load-repo", "issues-page-1", "issues-page-2", "comments-page-1", "pulls-open-page-1", "pulls-closed-page-1", "finish"]);
 
     const repo = await (await getRepoModel()).findById(repoId).lean();
     expect(repo?.syncState).toBe("ok");

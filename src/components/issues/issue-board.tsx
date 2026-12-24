@@ -12,7 +12,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { ArrowRightLeft, Loader2, MessageSquare } from "lucide-react";
+import { ArrowRightLeft, GitMerge, GitPullRequest, Loader2, MessageSquare } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -20,6 +20,7 @@ import { moveIssueAction } from "@/actions/issues";
 import { AvatarStack } from "@/components/common/user-avatar";
 import { IssueLabel } from "@/components/issues/issue-label";
 import { COLUMN_LABELS, IssueStatusIcon, type IssueColumn } from "@/components/issues/issue-status";
+import { CiStatus } from "@/components/pulls/pull-status";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -250,7 +251,18 @@ function CardBody({
         </div>
       ) : null}
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+        <span className="inline-flex items-center gap-2.5 text-[11px] text-muted-foreground">
+          {card.pulls ? (
+            <span
+              className="inline-flex items-center gap-1"
+              title={`${card.pulls.total} pull request${card.pulls.total === 1 ? "" : "s"}${card.pulls.merged ? `, ${card.pulls.merged} merged` : ""}`}
+            >
+              {card.pulls.open === 0 && card.pulls.merged > 0 ? <GitMerge className="size-3 text-primary" aria-hidden /> : <GitPullRequest className="size-3" aria-hidden />}
+              <span className="tabular-nums">{card.pulls.total}</span>
+              <span className="sr-only">pull requests</span>
+              <CiStatus ci={card.pulls.ci} className="ml-0.5 [&_svg]:size-3" />
+            </span>
+          ) : null}
           {card.commentsCount > 0 ? (
             <>
               <MessageSquare className="size-3" aria-hidden />

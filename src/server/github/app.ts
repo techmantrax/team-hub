@@ -6,7 +6,10 @@ const GITHUB_API = "https://api.github.com";
 const API_VERSION = "2022-11-28";
 
 let app: App | undefined;
-const installationIds = new Map<string, number>();
+
+/** Where the app is installed: an organization, or a personal account (e.g. jkarthikeya56). */
+export type Installation = { id: number; kind: "org" | "user" };
+const installations = new Map<string, Installation>();
 
 function getApp(): App {
   if (!app) {
@@ -19,15 +22,44 @@ function getApp(): App {
   return app;
 }
 
-export async function installationOctokitForOrg(org: string) {
+/**
+ * Finds the app's installation on `account` (GITHUB_ORG): first as an organization,
+ * then, if GitHub answers 404, as a personal account. Cached per account.
+ */
+export async function findInstallation(account: string): Promise<Installation> {
+  const key = account.toLowerCase();
+  const cached = installations.get(key);
+  if (cached) return cached;
   const githubApp = getApp();
-  let installationId = installationIds.get(org);
-  if (!installationId) {
-    const { data } = await githubApp.octokit.request("GET /orgs/{org}/installation", { org });
-    installationId = data.id;
-    installationIds.set(org, installationId);
+  let found: Installation;
+  try {
+    const { data } = await githubApp.octokit.request("GET /orgs/{org}/installation", { org: account });
+    found = { id: data.id, kind: "org" };
+  } catch (error) {
+    if (statusOf(error) !== 404) throw error;
+    try {
+      const { data } = await githubApp.octokit.request("GET /users/{username}/installation", { username: account });
+      found = { id: data.id, kind: "user" };
+    } catch (inner) {
+      if (statusOf(inner) === 404) {
+        throw new AppError(502, "GITHUB_APP_NOT_INSTALLED", `The GitHub App is not installed on ${account}.`);
+      }
+      throw inner;
+    }
   }
-  return githubApp.getInstallationOctokit(installationId);
+  installations.set(key, found);
+  return found;
+}
+
+export async function installationOctokitForOrg(account: string) {
+  const installation = await findInstallation(account);
+  return getApp().getInstallationOctokit(installation.id);
+}
+
+/** Test helper: forget the cached app and installations. */
+export function resetGitHubAppForTests(): void {
+  app = undefined;
+  installations.clear();
 }
 
 function statusOf(error: unknown): number | undefined {
@@ -36,9 +68,14 @@ function statusOf(error: unknown): number | undefined {
     : undefined;
 }
 
-/** True if `login` is a member of `org` (public or private membership). Throws if GitHub can't answer. */
+/**
+ * True if `login` is a member of `org` (public or private membership). On a personal
+ * account the only "member" is the account itself. Throws if GitHub can't answer.
+ */
 export async function isOrgMember(org: string, login: string): Promise<boolean> {
-  const octokit = await installationOctokitForOrg(org);
+  const installation = await findInstallation(org);
+  if (installation.kind === "user") return login.toLowerCase() === org.toLowerCase();
+  const octokit = await getApp().getInstallationOctokit(installation.id);
   try {
     const response = await octokit.request("GET /orgs/{org}/members/{username}", { org, username: login });
     return (response.status as number) === 204;

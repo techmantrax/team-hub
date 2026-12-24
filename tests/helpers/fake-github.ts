@@ -1,4 +1,4 @@
-import type { GhComment, GhIssue, GhRepo, GhTeam, GhUser, GitHubGateway, LabelSpec, Page } from "@/server/github/gateway";
+import type { GhComment, GhIssue, GhPull, GhRepo, GhTeam, GhUser, GitHubGateway, LabelSpec, Page, PullPage, PullState } from "@/server/github/gateway";
 
 /** In-memory stand-in for GitHub. Tests set the data and can make calls fail. */
 export class FakeGitHub implements GitHubGateway {
@@ -10,7 +10,10 @@ export class FakeGitHub implements GitHubGateway {
   labels = new Map<string, Set<string>>();
   issues = new Map<string, GhIssue[]>();
   comments = new Map<string, GhComment[]>();
+  /** Pull requests per "owner/repo". */
+  pulls = new Map<string, GhPull[]>();
   pageSize = 100;
+  pullPageSize = 50;
   failNext: Partial<Record<keyof GitHubGateway, Error>> = {};
   calls: string[] = [];
 
@@ -163,6 +166,29 @@ export class FakeGitHub implements GitHubGateway {
     this.comments.set(key, [...(this.comments.get(key) ?? []), comment]);
     return structuredClone(comment);
   }
+
+  async listPullsPage(owner: string, repo: string, options: { states: PullState[]; cursor: string | null }): Promise<PullPage> {
+    this.maybeFail("listPullsPage");
+    const all = (this.pulls.get(`${owner}/${repo}`) ?? [])
+      .filter((p) => options.states.includes(p.state))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const start = options.cursor ? Number(options.cursor) : 0;
+    const items = all.slice(start, start + this.pullPageSize);
+    const next = start + this.pullPageSize;
+    return { items, nextCursor: next < all.length ? String(next) : null };
+  }
+
+  async getPull(owner: string, repo: string, number: number): Promise<GhPull | null> {
+    this.maybeFail("getPull");
+    return (this.pulls.get(`${owner}/${repo}`) ?? []).find((p) => p.number === number) ?? null;
+  }
+
+  /** Test helper: add or replace a PR. */
+  setPull(owner: string, repo: string, pull: GhPull) {
+    const key = `${owner}/${repo}`;
+    const list = (this.pulls.get(key) ?? []).filter((p) => p.number !== pull.number);
+    this.pulls.set(key, [...list, pull]);
+  }
 }
 
 export function ghIssue(id: number, number: number, overrides: Partial<GhIssue> = {}): GhIssue {
@@ -214,4 +240,28 @@ export function repo(id: number, name: string, owner = "acme"): GhRepo {
 
 export function httpError(status: number, message = `HTTP ${status}`): Error {
   return Object.assign(new Error(message), { status });
+}
+
+export function ghPull(id: number, number: number, overrides: Partial<GhPull> = {}): GhPull {
+  return {
+    id,
+    nodeId: `PR_${id}`,
+    number,
+    title: `Pull ${number}`,
+    url: `https://github.com/acme/web/pull/${number}`,
+    state: "open",
+    draft: false,
+    author: { id: 2, login: "dev1", avatarUrl: null },
+    headRef: `feature/${number}`,
+    baseRef: "main",
+    headSha: `sha${number}`,
+    reviewDecision: null,
+    linkedIssues: [],
+    ci: "none",
+    createdAt: "2026-12-01T10:00:00Z",
+    updatedAt: "2026-12-01T10:00:00Z",
+    closedAt: null,
+    mergedAt: null,
+    ...overrides,
+  };
 }

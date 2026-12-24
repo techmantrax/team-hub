@@ -5,12 +5,14 @@ import { MoveSelect } from "@/components/move-select";
 import { AvatarStack, GitHubNotConnected, Loading, SectionHeader, UserAvatar, inputClass } from "@/components/common";
 import { IssueLabel } from "@/components/issues/issue-label";
 import { IssueStatus } from "@/components/issues/issue-status";
+import { CiStatus, PullStateIcon, ReviewStatus } from "@/components/pulls/pull-status";
 import { addCommentAction, editIssueAction, setAssigneesAction } from "@/actions/issues";
 import { formatDateTime } from "@/lib/format";
 import { requireUser } from "@/server/auth/current-user";
 import { getGitHubConnection } from "@/server/github/gateway";
 import { loadOr404 } from "@/server/http/not-found";
 import { getIssueDetail } from "@/server/issues/issues.service";
+import { listPullsForIssue } from "@/server/pulls/pulls.service";
 import { isStatusLabel } from "@/server/issues/status";
 import { listPeopleWithTeams } from "@/server/people/people.service";
 import { getProjectBySlug } from "@/server/projects/projects.service";
@@ -31,6 +33,7 @@ async function IssueView({ params }: Pick<PageProps<"/projects/[slug]/issues/[is
   const { slug, issueId } = await params;
   const project = await loadOr404(() => getProjectBySlug(actor, slug));
   const issue = await loadOr404(() => getIssueDetail(actor, project.id, issueId));
+  const pulls = await listPullsForIssue(actor, project.id, issueId);
   const people = (await listPeopleWithTeams(actor)).filter((p) => p.isActive && p.githubId > 0);
   const connection = getGitHubConnection();
   const assigned = new Set(issue.assignees.map((a) => a.login));
@@ -146,6 +149,28 @@ async function IssueView({ params }: Pick<PageProps<"/projects/[slug]/issues/[is
                 ))}
               </select>
             </ActionForm>
+          </SidePanel>
+          <SidePanel title="Pull requests">
+            {pulls.length === 0 ? (
+              <p className="text-[13px] text-muted-foreground">None yet. A PR that says &ldquo;Fixes #{issue.number}&rdquo; shows up here.</p>
+            ) : (
+              <ul className="space-y-2">
+                {pulls.map((pull) => (
+                  <li key={pull.id} className="space-y-0.5">
+                    <a href={pull.htmlUrl} target="_blank" rel="noreferrer" className="flex items-start gap-1.5 text-[13px] hover:underline">
+                      <PullStateIcon state={pull.state} draft={pull.draft} className="mt-0.5" />
+                      <span className="min-w-0">
+                        <span className="font-mono text-xs text-muted-foreground">#{pull.number}</span> {pull.title}
+                      </span>
+                    </a>
+                    <div className="flex items-center gap-2 pl-5">
+                      <CiStatus ci={pull.ci} withLabel />
+                      <ReviewStatus decision={pull.reviewDecision} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </SidePanel>
           <SidePanel title="Labels">
             {labels.length > 0 ? (
