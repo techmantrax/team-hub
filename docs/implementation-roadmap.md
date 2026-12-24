@@ -1,0 +1,55 @@
+# Implementation roadmap
+
+Built one verified phase at a time. M1–M6 (sign-in skeleton, people and projects, inbound sync,
+board and writes, documents, wiki) were built first; the phases below follow the 24 Dec 2026 spec.
+
+## Phase 1: design system and app shell (done)
+
+Built:
+
+- design tokens for light and dark (`globals.css`), Geist and Geist Mono, shadcn/ui on Radix, Lucide;
+- theme that follows the system, with a remembered choice (header menu, Go to menu, Settings);
+- the shell: 240px sidebar (collapses to icons, a sheet on phones), 56px header, server-rendered breadcrumbs with real names;
+- Go to menu (⌘K / Ctrl+K), New menu, account menu;
+- Overview (open issues assigned to you, projects), Settings → General, Integrations, Synchronization;
+- every existing screen moved into the shell and restyled;
+- drag-and-drop board with a "Move to" menu;
+- product renamed to Mantra's Workspace;
+- design docs: `design/design-system.md`, `design/visual-references.md`.
+
+Acceptance criteria, all checked:
+
+- [x] Every signed-in screen uses the same sidebar, header and breadcrumbs.
+- [x] Light and dark both correct on every screen; no raw colours in app components.
+- [x] The theme follows the system until picked; the pick survives a reload.
+- [x] Works at 390px wide: sidebar as a sheet, no horizontal scrolling on main pages.
+- [x] No page or hydration errors on the main pages (browser tests at desktop and phone sizes).
+- [x] Sidebar lists only screens that work; admin-only items hidden from members, and the pages still check on the server.
+- [x] Keyboard: ⌘K, ⌘B, focus rings visible, board cards movable without a mouse.
+- [x] Lint, typecheck, unit tests, browser tests and production build pass.
+
+Not done in Phase 1, on purpose: global Issues, Documents and Wiki pages, notifications, search
+(they need their data features first).
+
+## Phase 1.5: project frame (done)
+
+- Demo GitHub data was added (D24) and then removed again at the user's request (D27).
+- Project layout: the header and tabs stay while switching tabs, same width on every project screen (D25).
+- Repos picked when creating a project; the sidebar updates at once (D26).
+- `docs/github-integration.md`: what is synced and what can be added.
+
+## Phase 2: workspace access (next)
+
+- Invite list kept by Admins instead of the GitHub org check (D14); Settings → Members.
+- `/login` and an Access denied page; profile refresh for invited people only.
+- Rate limiting on sign-in and webhook routes.
+
+## Phase 3+: features, in the spec's order
+
+1. **Issues:** global and per-project issue list (TanStack Table), filters, issue types (bug, feature, task), priority, parent/child (GitHub sub-issues), backlog, sync status per issue, `sync_conflicts` log.
+2. **Wiki extras:** tables, images, comments, @mentions, templates, links to issues and documents, page diff.
+3. **Documents:** checksum per version, global Documents page.
+4. **Collaboration:** notifications and activity feed, Atlas Search across projects, issues, docs, wiki and people, audit log, saved filters.
+5. **Meeting notes from Claude (decided 24 Dec):** Claude sends meeting notes and suggested tasks through a workspace connector; a meeting can cover several projects; members approve tasks, which are created as GitHub issues in the chosen repo and attached to the project. Design and open questions to confirm before building.
+6. **More from GitHub:** pull requests and CI status are done (Phase 1.6); next milestones, sub-issues and types, iterations, repo details (see `github-integration.md`).
+7. **Production readiness and go-live:** real GitHub sign-in, Vercel production, Atlas backups, alerts, security review, browser tests in CI.

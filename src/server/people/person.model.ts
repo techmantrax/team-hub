@@ -1,12 +1,12 @@
-import { Schema, type InferSchemaType, type Model } from "mongoose";
-import { connectDb } from "@/server/db/mongo";
+import { Schema, type InferSchemaType } from "mongoose";
+import { auditFields, modelGetter } from "@/server/db/model";
 
 export const ROLES = ["admin", "member"] as const;
 export type Role = (typeof ROLES)[number];
 
 /**
- * A person in the team. Synced from GitHub (M2 adds org members who have not
- * signed in yet). `authUserId` links to the Better Auth user once they sign in.
+ * A person in the team. Org members are synced from GitHub even before they sign in;
+ * `authUserId` links to the Better Auth user once they do.
  */
 const personSchema = new Schema(
   {
@@ -19,8 +19,7 @@ const personSchema = new Schema(
     hasSignedIn: { type: Boolean, required: true, default: false },
     authUserId: { type: String, default: undefined },
     lastSeenAt: { type: Date, default: null },
-    createdBy: { type: String, required: true, default: "system" },
-    updatedBy: { type: String, required: true, default: "system" },
+    ...auditFields,
   },
   { collection: "people", timestamps: true },
 );
@@ -30,7 +29,20 @@ personSchema.index({ role: 1, isActive: 1 });
 
 export type PersonDoc = InferSchemaType<typeof personSchema>;
 
-export async function getPersonModel(): Promise<Model<PersonDoc>> {
-  const connection = await connectDb();
-  return (connection.models.Person as Model<PersonDoc> | undefined) ?? connection.model<PersonDoc>("Person", personSchema);
-}
+export const getPersonModel = modelGetter<PersonDoc>("Person", personSchema as Schema<PersonDoc>);
+
+const teamSchema = new Schema(
+  {
+    githubId: { type: Number, required: true, unique: true },
+    slug: { type: String, required: true },
+    name: { type: String, required: true },
+    memberGithubIds: { type: [Number], default: [] },
+    ...auditFields,
+  },
+  { collection: "teams", timestamps: true },
+);
+teamSchema.index({ memberGithubIds: 1 });
+
+export type TeamDoc = InferSchemaType<typeof teamSchema>;
+
+export const getTeamModel = modelGetter<TeamDoc>("Team", teamSchema as Schema<TeamDoc>);

@@ -12,11 +12,18 @@ const envSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
   BETTER_AUTH_URL: z.url(),
 
-  GITHUB_APP_CLIENT_ID: z.string().min(1),
-  GITHUB_APP_CLIENT_SECRET: z.string().min(1),
+  GITHUB_APP_CLIENT_ID: optionalText,
+  GITHUB_APP_CLIENT_SECRET: optionalText,
   GITHUB_APP_ID: optionalText,
   GITHUB_APP_PRIVATE_KEY: optionalText.transform((value) => value?.replace(/\\n/g, "\n")),
   GITHUB_ORG: optionalText,
+  GITHUB_WEBHOOK_SECRET: optionalText,
+
+  BLOB_READ_WRITE_TOKEN: optionalText,
+
+  INNGEST_EVENT_KEY: optionalText,
+  INNGEST_SIGNING_KEY: optionalText,
+  INNGEST_DEV: optionalText,
 
   BOOTSTRAP_ADMIN_LOGINS: z
     .string()
@@ -27,6 +34,13 @@ const envSchema = z.object({
         .map((login) => login.trim().toLowerCase())
         .filter(Boolean),
     ),
+
+  DEV_AUTH_BYPASS: z
+    .enum(["true", "false", ""])
+    .optional()
+    .transform((value) => value === "true"),
+  DEV_AUTH_BYPASS_LOGIN: z.string().trim().min(1).default("dev-admin"),
+  VERCEL_ENV: optionalText,
 
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });
