@@ -1,3 +1,4 @@
+import { actorFromPerson, recordActivity } from "@/server/activity/activity.service";
 import { randomUUID } from "node:crypto";
 import { isValidObjectId, Types } from "mongoose";
 import { z } from "zod";
@@ -177,7 +178,9 @@ export async function createPage(
     savedAt: now,
   });
   log.info({ event: "wiki_page_created", actor_id: actor.id, page_id: page._id.toString() }, "wiki page created");
-  return page._id.toString();
+  const id = page._id.toString();
+  await recordActivity({ projectId, kind: "wiki_created", actor: actorFromPerson(actor), subject: { type: "wiki", key: `wiki:${id}`, id, title } }, log);
+  return id;
 }
 
 // ---------- the edit lock ----------
@@ -338,6 +341,17 @@ async function writeVersion(
     savedAt: now,
   });
   log.info({ event: "wiki_page_saved", actor_id: actor.id, page_id: page._id.toString(), version: next }, "wiki page saved");
+  const id = page._id.toString();
+  await recordActivity(
+    {
+      projectId: page.projectId,
+      kind: "wiki_edited",
+      actor: actorFromPerson(actor),
+      subject: { type: "wiki", key: `wiki:${id}`, id, title: input.title },
+      detail: `v${next}`,
+    },
+    log,
+  );
   return { version: next };
 }
 

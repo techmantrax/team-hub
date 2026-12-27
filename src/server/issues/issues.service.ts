@@ -1,5 +1,7 @@
 import { isValidObjectId, Types } from "mongoose";
 import { z } from "zod";
+import { actorFromPerson, recordActivity, type ActivitySubject, type Recipient } from "@/server/activity/activity.service";
+import { mentionsIn } from "@/server/activity/mentions";
 import type { GitHubGateway, GhIssue } from "@/server/github/gateway";
 import { AppError } from "@/server/http/errors";
 import { applyComment, applyIssue, labelsOf } from "@/server/issues/apply";
@@ -453,6 +455,23 @@ async function applyFromGitHub(repo: RepoTarget, issue: GhIssue): Promise<string
   return doc!._id.toString();
 }
 
+function issueSubject(issue: { githubId: number; number: number; title: string; htmlUrl: string }, id: string, repo: RepoTarget): ActivitySubject {
+  return { type: "issue", key: `issue:${issue.githubId}`, id, title: issue.title, number: issue.number, repoName: repo.name, url: issue.htmlUrl };
+}
+
+function fromGh(issue: GhIssue) {
+  return { githubId: issue.id, number: issue.number, title: issue.title, htmlUrl: issue.html_url };
+}
+
+/** The issue's author and assignees, who hear about comments and closing. */
+function watchers(issue: { author?: { githubId: number } | null; assignees?: Array<{ githubId: number }> }, reason: Recipient["reason"]): Recipient[] {
+  return [...(issue.author ? [issue.author] : []), ...(issue.assignees ?? [])].map((p) => ({ githubId: p.githubId, reason }));
+}
+
+function mentioned(text: string): Recipient[] {
+  return mentionsIn(text).map((login) => ({ login, reason: "mentioned" as const }));
+}
+
 export async function createIssue(
   actor: Person,
   gh: GitHubGateway,
@@ -489,7 +508,18 @@ export async function createIssue(
       ? gh.updateIssue(repo.owner, repo.name, issue.number, { state: "closed", state_reason: "completed" })
       : issue;
   });
-  return applyFromGitHub(repo, created);
+  const id = await applyFromGitHub(repo, created);
+  await recordActivity(
+    {
+      projectId,
+      kind: "issue_opened",
+      actor: actorFromPerson(actor),
+      subject: issueSubject(fromGh(created), id, repo),
+      notify: [...(input.assignees ?? []).map((login) => ({ login, reason: "assigned" as const })), ...mentioned(body)],
+    },
+    log,
+  );
+  return id;
 }
 
 export async function editIssue(
@@ -544,7 +574,19 @@ export async function moveIssue(
     }
     return gh.getIssue(repo.owner, repo.name, issue.number);
   });
-  await applyFromGitHub(repo, fresh);
+  const id = await applyFromGitHub(repo, fresh);
+  const kind = column === "done" ? "issue_closed" : issue.state === "closed" ? "issue_reopened" : "issue_moved";
+  await recordActivity(
+    {
+      projectId,
+      kind,
+      actor: actorFromPerson(actor),
+      subject: issueSubject(fromGh(fresh), id, repo),
+      detail: column,
+      notify: kind === "issue_moved" ? [] : watchers(issue, "state_changed"),
+    },
+    log,
+  );
 }
 
 /** "" or missing means "not set"; anything else must be one of the values. */
@@ -610,7 +652,22 @@ export async function setAssignees(
   const updated = await writeToGitHub(`Assigned #${issue.number}`, repo, actor, log, () =>
     gh.updateIssue(repo.owner, repo.name, issue.number, { assignees: clean }),
   );
-  await applyFromGitHub(repo, updated);
+  const id = await applyFromGitHub(repo, updated);
+  const before = new Set((issue.assignees ?? []).map((a) => a.login.toLowerCase()));
+  const added = clean.filter((login) => !before.has(login.toLowerCase()));
+  if (added.length > 0) {
+    await recordActivity(
+      {
+        projectId,
+        kind: "issue_assigned",
+        actor: actorFromPerson(actor),
+        subject: issueSubject(fromGh(updated), id, repo),
+        detail: added.join(", "),
+        notify: added.map((login) => ({ login, reason: "assigned" as const })),
+      },
+      log,
+    );
+  }
 }
 
 export async function addComment(
@@ -629,6 +686,17 @@ export async function addComment(
   );
   await applyComment({ id: repo.id, projectId }, comment);
   await (await getIssueModel()).updateOne({ _id: issue._id }, { $inc: { commentsCount: 1 } });
+  await recordActivity(
+    {
+      projectId,
+      kind: "issue_commented",
+      actor: actorFromPerson(actor),
+      subject: issueSubject({ githubId: issue.githubId, number: issue.number, title: issue.title, htmlUrl: issue.htmlUrl }, issue._id.toString(), repo),
+      detail: body.slice(0, 200),
+      notify: [...watchers(issue, "commented"), ...mentioned(body)],
+    },
+    log,
+  );
 }
 
 function escapeRegex(value: string): string {

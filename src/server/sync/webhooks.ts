@@ -1,4 +1,5 @@
 import { verify } from "@octokit/webhooks-methods";
+import { activityFromWebhook, type WebhookActivityPayload } from "@/server/activity/from-webhook";
 import { Schema, type InferSchemaType } from "mongoose";
 import { modelGetter } from "@/server/db/model";
 import { getGitHubConnection, type GhComment, type GhIssue, type GitHubGateway } from "@/server/github/gateway";
@@ -201,6 +202,7 @@ async function handle(event: string, payload: Payload, resolveGateway: GatewayRe
         }
       } else {
         await applyIssue(ref, payload.issue);
+        await activityFromWebhook(event, payload as WebhookActivityPayload, repo);
       }
       await touchRepo(repo._id);
       return "ok";
@@ -213,6 +215,7 @@ async function handle(event: string, payload: Payload, resolveGateway: GatewayRe
       if (payload.action === "deleted") await deleteComment(payload.comment.id);
       else await applyComment(ref, payload.comment);
       await applyIssue(ref, payload.issue);
+      await activityFromWebhook(event, payload as WebhookActivityPayload, repo);
       await touchRepo(repo._id);
       return "ok";
     }
@@ -259,6 +262,7 @@ async function handle(event: string, payload: Payload, resolveGateway: GatewayRe
       const repo = await linkedRepo(payload.repository?.id);
       if (!repo || !payload.pull_request) return "ignored";
       await refreshPulls(repo, [payload.pull_request.number], requireGateway(resolveGateway));
+      if (event === "pull_request") await activityFromWebhook(event, payload as WebhookActivityPayload, repo);
       await touchRepo(repo._id);
       return "ok";
     }

@@ -28,3 +28,17 @@ describe("issue type and priority labels", () => {
     expect(match.test("priority: higher")).toBe(false);
   });
 });
+
+describe("formatRelative", () => {
+  it("says how long ago, then falls back to the date", async () => {
+    const { formatRelative } = await import("@/lib/format");
+    const now = new Date("2026-12-27T12:00:00Z");
+    const ago = (ms: number) => formatRelative(new Date(now.getTime() - ms), now);
+    expect(ago(10_000)).toBe("just now");
+    expect(ago(5 * 60_000)).toBe("5 min ago");
+    expect(ago(3 * 3_600_000)).toBe("3 h ago");
+    expect(ago(30 * 3_600_000)).toBe("yesterday");
+    expect(ago(4 * 86_400_000)).toBe("4 days ago");
+    expect(ago(30 * 86_400_000)).toBe("27 Nov 2026");
+  });
+});

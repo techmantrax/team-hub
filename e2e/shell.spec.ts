@@ -21,7 +21,7 @@ function watchErrors(page: Page): string[] {
   return errors;
 }
 
-const PAGES = ["/overview", "/projects", "/issues", "/people", "/settings/general", "/settings/integrations", "/settings/synchronization"];
+const PAGES = ["/overview", "/projects", "/issues", "/notifications", "/people", "/settings/general", "/settings/integrations", "/settings/synchronization"];
 
 test.describe("workspace shell", () => {
   test("sidebar, breadcrumbs and page heading line up for the current page", async ({ page }) => {

@@ -2,11 +2,13 @@ import { CircleDot, FolderPlus, LayoutList } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ActivityFeed } from "@/components/activity/activity-feed";
 import { EmptyState, LoadingState, PageHeader, SectionHeader, primaryButtonClass } from "@/components/common";
 import { IssueStatusIcon } from "@/components/issues/issue-status";
 import { ProjectMark } from "@/components/layout/project-mark";
 import { PageShell } from "@/components/page-shell";
 import { formatDate } from "@/lib/format";
+import { listRecentActivity } from "@/server/activity/activity.service";
 import { requireUser } from "@/server/auth/current-user";
 import { listMyOpenIssues } from "@/server/issues/issues.service";
 import { listProjects } from "@/server/projects/projects.service";
@@ -16,11 +18,17 @@ export const metadata: Metadata = { title: "Overview" };
 export default function OverviewPage() {
   return (
     <PageShell>
-      <PageHeader title="Overview" description="Open issues assigned to you, and every active project." />
+      <PageHeader title="Overview" description="Open issues assigned to you, recent activity, and every active project." />
       <section className="space-y-3">
         <SectionHeader title="Assigned to you" description="Open issues across all projects, latest change first." />
         <Suspense fallback={<LoadingState rows={4} />}>
           <AssignedToMe />
+        </Suspense>
+      </section>
+      <section className="space-y-3">
+        <SectionHeader title="Recent activity" description="The latest changes across active projects." />
+        <Suspense fallback={<LoadingState rows={4} />}>
+          <RecentActivity />
         </Suspense>
       </section>
       <section className="space-y-3">
@@ -68,6 +76,12 @@ async function AssignedToMe() {
       ))}
     </ul>
   );
+}
+
+async function RecentActivity() {
+  const actor = await requireUser();
+  const items = await listRecentActivity(actor, 15);
+  return <ActivityFeed items={items} showProject emptyText="Changes to issues, pull requests, wiki pages and documents show up here." />;
 }
 
 async function ProjectList() {

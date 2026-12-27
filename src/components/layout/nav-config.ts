@@ -13,8 +13,8 @@ import {
 
 /**
  * Navigation the whole app shares (sidebar, Go-to menu, project tabs).
- * Only screens that work are listed. Documents, Wiki (across projects) and
- * Notifications join this list when they are built, see docs/implementation-roadmap.md.
+ * Only screens that work are listed. Documents and Wiki (across projects) join this list
+ * when they are built, see docs/implementation-roadmap.md. Notifications live behind the header bell.
  */
 export type NavItem = { title: string; href: string; icon: LucideIcon };
 
