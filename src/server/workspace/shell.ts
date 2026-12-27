@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { isAuthBypassEnabled, requireUser } from "@/server/auth/current-user";
+import { countUnreadNotifications } from "@/server/activity/activity.service";
 import { listProjects } from "@/server/projects/projects.service";
 
 /** What the shell (sidebar, header, Go-to menu) shows. Only plain data: it is passed to client components. */
@@ -11,12 +12,12 @@ export type ShellUser = {
   bypass: boolean;
 };
 export type ShellProject = { slug: string; name: string };
-export type ShellData = { user: ShellUser; projects: ShellProject[] };
+export type ShellData = { user: ShellUser; projects: ShellProject[]; unreadNotifications: number };
 
 /** Loaded once per request, shared by the sidebar and the header. */
 export const getShellData = cache(async (): Promise<ShellData> => {
   const person = await requireUser();
-  const projects = await listProjects(person);
+  const [projects, unreadNotifications] = await Promise.all([listProjects(person), countUnreadNotifications(person)]);
   return {
     user: {
       login: person.login,
@@ -26,5 +27,6 @@ export const getShellData = cache(async (): Promise<ShellData> => {
       bypass: isAuthBypassEnabled(),
     },
     projects: projects.map((p) => ({ slug: p.slug, name: p.name })),
+    unreadNotifications,
   };
 });

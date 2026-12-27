@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { CommandMenu } from "@/components/layout/command-menu";
 import { CreateMenu } from "@/components/layout/create-menu";
+import { NotificationBell } from "@/components/layout/notification-bell";
 import { ThemeMenu } from "@/components/layout/theme-menu";
 import { UserMenu } from "@/components/layout/user-menu";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -22,11 +23,12 @@ export function AppHeader({ breadcrumbs }: { breadcrumbs: ReactNode }) {
 }
 
 async function HeaderActions() {
-  const { user, projects } = await getShellData();
+  const { user, projects, unreadNotifications } = await getShellData();
   return (
     <div className="flex items-center gap-1.5">
       <CommandMenu user={user} projects={projects} />
       <CreateMenu user={user} projects={projects} />
+      <NotificationBell unread={unreadNotifications} />
       <ThemeMenu />
       <UserMenu user={user} />
     </div>

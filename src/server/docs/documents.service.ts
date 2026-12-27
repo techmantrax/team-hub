@@ -1,3 +1,4 @@
+import { actorFromPerson, recordActivity } from "@/server/activity/activity.service";
 import { isValidObjectId, Types } from "mongoose";
 import { z } from "zod";
 import {
@@ -185,17 +186,20 @@ export async function recordUpload(
   }
 
   let documentId: Types.ObjectId;
+  let documentTitle: string;
   if (input.documentId) {
     const existing = isValidObjectId(input.documentId)
-      ? await Documents.findOne({ _id: input.documentId, projectId, deletedAt: null }, { _id: 1 }).lean()
+      ? await Documents.findOne({ _id: input.documentId, projectId, deletedAt: null }, { _id: 1, title: 1 }).lean()
       : null;
     if (!existing) throw new AppError(404, "NOT_FOUND", "Document not found.");
     documentId = existing._id;
+    documentTitle = existing.title;
   } else {
     const title = parse(titleSchema, input.title, "title");
     const description = parse(descriptionSchema, input.description ?? "", "description");
     const created = await Documents.create({ projectId, title, description, createdBy: actor.id, updatedBy: actor.id });
     documentId = created._id;
+    documentTitle = title;
   }
 
   // Atomic counter: two uploads at the same moment get different version numbers.
@@ -229,6 +233,16 @@ export async function recordUpload(
   log.info(
     { event: "document_version_uploaded", actor_id: actor.id, document_id: documentId.toString(), version },
     "document uploaded",
+  );
+  await recordActivity(
+    {
+      projectId,
+      kind: "document_uploaded",
+      actor: actorFromPerson(actor),
+      subject: { type: "document", key: `document:${documentId.toString()}`, id: documentId.toString(), title: documentTitle },
+      detail: `v${version}`,
+    },
+    log,
   );
   return { documentId: documentId.toString(), version };
 }

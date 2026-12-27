@@ -1,10 +1,12 @@
 import { ExternalLink, FolderGit2 } from "lucide-react";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
+import { ActivityFeed } from "@/components/activity/activity-feed";
 import {
   EmptyState,
   GitHubNotConnected,
   Loading,
+  LoadingState,
   SectionHeader,
   ErrorState,
   inputClass,
@@ -18,6 +20,7 @@ import {
   unlinkRepoAction,
   updateProjectAction,
 } from "@/actions/projects";
+import { listProjectActivity } from "@/server/activity/activity.service";
 import { requireUser } from "@/server/auth/current-user";
 import { getGitHubConnection } from "@/server/github/gateway";
 import { logger } from "@/server/log/logger";
@@ -135,6 +138,13 @@ async function ProjectOverview({ params }: Pick<PageProps<"/projects/[slug]">, "
         {isAdmin ? <LinkRepo actor={actor} project={project} /> : null}
       </section>
 
+      <section className="space-y-3">
+        <SectionHeader title="Recent activity" description="Changes made here and on GitHub: issues, pull requests, wiki pages and documents." />
+        <Suspense fallback={<LoadingState rows={4} />}>
+          <ProjectActivity actor={actor} projectId={project.id} />
+        </Suspense>
+      </section>
+
       {isAdmin ? (
         <section className="max-w-xl space-y-3">
           <SectionHeader title="Details" />
@@ -233,4 +243,9 @@ async function LinkRepo({ actor, project }: { actor: Person; project: Project })
       </select>
     </ActionForm>
   );
+}
+
+async function ProjectActivity({ actor, projectId }: { actor: Person; projectId: string }) {
+  const items = await listProjectActivity(actor, projectId, 20);
+  return <ActivityFeed items={items} emptyText="Opening, moving and commenting on issues, merging pull requests and editing pages show up here." />;
 }

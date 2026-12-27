@@ -50,12 +50,17 @@ Not done in Phase 1, on purpose: global Issues (done in Phase 3), Documents and 
 - Backlog tab: open To do issues grouped by priority, with the priority editable in place.
 - Type and priority as GitHub labels, editable on the issue page and when creating an issue, shown on board cards.
 
+## Phase 4: activity and notifications (done)
+
+- Activity feed per project (project Overview) and across projects (workspace Overview), from workspace writes and GitHub webhooks (D38).
+- Notifications for assignments, mentions, comments, review requests and status changes; header bell with unread count; Notifications page with Unread/All and Mark all as read.
+
 ## Phase 3+: features, in the spec's order
 
 1. **Issues, later:** parent/child (GitHub sub-issues), sync status per issue, `sync_conflicts` log.
 2. **Wiki extras:** tables, images, comments, @mentions, templates, links to issues and documents, page diff.
 3. **Documents:** checksum per version, global Documents page.
-4. **Collaboration:** notifications and activity feed, Atlas Search across projects, issues, docs, wiki and people, audit log, saved filters.
+4. **Collaboration:** Atlas Search across projects, issues, docs, wiki and people, audit log, saved filters.
 5. **Meeting notes from Claude (decided 24 Dec):** Claude sends meeting notes and suggested tasks through a workspace connector; a meeting can cover several projects; members approve tasks, which are created as GitHub issues in the chosen repo and attached to the project. Design and open questions to confirm before building.
 6. **More from GitHub:** pull requests and CI status are done (Phase 1.6); next milestones, sub-issues and types, iterations, repo details (see `github-integration.md`).
 7. **Production readiness and go-live:** one Vercel deployment from `main` (D31, `deployment.md`), real GitHub sign-in, Atlas backups, alerts, security review, browser tests in CI.
