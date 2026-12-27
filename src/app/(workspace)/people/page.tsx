@@ -1,12 +1,13 @@
+import { UserPlus } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
-import { GitHubNotConnected, Loading, PageHeader, UserAvatar, selectClass } from "@/components/common";
+import { GitHubNotConnected, Loading, PageHeader, UserAvatar, primaryButtonClass } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
 import { PageShell } from "@/components/page-shell";
-import { changeRoleAction, syncPeopleAction } from "@/actions/people";
+import { syncPeopleAction } from "@/actions/people";
 import { requireUser } from "@/server/auth/current-user";
 import { getGitHubConnection } from "@/server/github/gateway";
 import { listPeopleWithTeams } from "@/server/people/people.service";
@@ -26,7 +27,7 @@ export default function PeoplePage() {
 
 async function People() {
   const actor = await requireUser();
-  const people = await listPeopleWithTeams(actor);
+  const people = (await listPeopleWithTeams(actor)).filter((p) => !p.removed);
   const isAdmin = actor.role === "admin";
   const connection = getGitHubConnection();
 
@@ -36,14 +37,22 @@ async function People() {
         title="People"
         description="Everyone in the workspace. Names and pictures come from GitHub."
         actions={
-          isAdmin && connection.connected ? (
-            <ActionForm
-              action={syncPeopleAction}
-              submitLabel="Sync from GitHub"
-              pendingLabel="Syncing…"
-              size="sm"
-              className="flex items-center gap-3"
-            />
+          isAdmin ? (
+            <div className="flex items-center gap-2">
+              {connection.connected ? (
+                <ActionForm
+                  action={syncPeopleAction}
+                  submitLabel="Refresh from GitHub"
+                  pendingLabel="Refreshing…"
+                  size="sm"
+                  className="flex items-center gap-3"
+                />
+              ) : null}
+              <Link href="/settings/members" className={primaryButtonClass}>
+                <UserPlus />
+                Manage members
+              </Link>
+            </div>
           ) : null
         }
       />
@@ -76,24 +85,9 @@ async function People() {
                 </TableCell>
                 <TableCell className="text-muted-foreground">{person.teams.join(", ") || "—"}</TableCell>
                 <TableCell>
-                  {isAdmin && person.isActive ? (
-                    <ActionForm action={changeRoleAction} submitLabel="Save" size="sm" className="flex items-center gap-2">
-                      <input type="hidden" name="personId" value={person.id} />
-                      <select
-                        name="role"
-                        defaultValue={person.role}
-                        aria-label={`Role for ${person.login}`}
-                        className={cn(selectClass, "h-7 w-28")}
-                      >
-                        <option value="member">Member</option>
-                        <option value="admin">Admin</option>
-                      </select>
-                    </ActionForm>
-                  ) : (
-                    <Badge variant="outline" className="capitalize">
-                      {person.role}
-                    </Badge>
-                  )}
+                  <Badge variant="outline" className="capitalize">
+                    {person.role}
+                  </Badge>
                 </TableCell>
                 <TableCell className="text-muted-foreground">
                   {person.lastSeenAt ? formatDateTime(person.lastSeenAt) : "Not yet"}

@@ -44,7 +44,7 @@ export const getCurrentPerson = cache(async function getCurrentPerson(): Promise
 
 export async function requireUser(): Promise<Person> {
   const person = await getCurrentPerson();
-  if (!person) redirect("/sign-in");
+  if (!person) redirect("/login");
   return person;
 }
 

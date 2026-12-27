@@ -1,7 +1,8 @@
 import { BookOpen, FileText, GitPullRequest, Kanban, ShieldCheck, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { SignInButton } from "@/app/sign-in/sign-in-button";
+import { SignInButton } from "@/app/login/sign-in-button";
 import { ErrorState } from "@/components/common/error-state";
 import { IssueStatusIcon, type IssueColumn } from "@/components/issues/issue-status";
 import { ThemeMenu } from "@/components/layout/theme-menu";
@@ -47,7 +48,7 @@ function Mark({ className = "size-8 text-sm" }: { className?: string }) {
   );
 }
 
-export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
+export default function SignInPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       {/* About the workspace: what you're signing in to. Hidden on small screens. */}
@@ -145,10 +146,12 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   );
 }
 
-async function SignInError({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams">) {
+async function SignInError({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
   const { error } = await searchParams;
   const code = Array.isArray(error) ? error[0] : error;
   if (!code) return null;
+  // Signed in to GitHub fine, but not on the workspace's list: explain on its own page.
+  if (code === "NOT_ALLOWED") redirect("/access-denied");
   return (
     <ErrorState title="You couldn't be signed in">{MESSAGES[code] ?? "Sign-in didn't complete. Please try again."}</ErrorState>
   );

@@ -14,6 +14,8 @@ export type Person = {
   isActive: boolean;
   hasSignedIn: boolean;
   lastSeenAt: Date | null;
+  /** An admin removed this person (D36). */
+  removed: boolean;
 };
 
 type StoredPerson = PersonDoc & { _id: { toString(): string } };
@@ -29,6 +31,7 @@ function toPerson(doc: StoredPerson): Person {
     isActive: doc.isActive,
     hasSignedIn: doc.hasSignedIn,
     lastSeenAt: doc.lastSeenAt ?? null,
+    removed: Boolean(doc.removedAt),
   };
 }
 
@@ -44,6 +47,8 @@ export async function recordSignIn(input: {
   avatarUrl: string | null;
   authUserId: string;
   isBootstrapAdmin: boolean;
+  /** Role for a first sign-in, from the invitation. Existing people keep theirs. */
+  initialRole?: Role;
 }): Promise<Person> {
   const People = await getPersonModel();
   const now = new Date();
@@ -65,13 +70,16 @@ export async function recordSignIn(input: {
         hasSignedIn: true,
         isActive: true,
         lastSeenAt: now,
+        // Only reached when access was granted, so any old removal no longer applies.
+        removedAt: null,
+        removedBy: null,
         updatedBy: "system",
         ...(input.isBootstrapAdmin ? { role: "admin" } : {}),
       },
       $setOnInsert: {
         githubId: input.githubId,
         createdBy: "system",
-        ...(input.isBootstrapAdmin ? {} : { role: "member" }),
+        ...(input.isBootstrapAdmin ? {} : { role: input.initialRole ?? "member" }),
       },
     },
     { upsert: true, returnDocument: "after", lean: true },

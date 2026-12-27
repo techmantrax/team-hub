@@ -2,9 +2,10 @@ import { APIError } from "better-auth/api";
 import type { Logger } from "@/server/log/logger";
 import { decideAccess, isBootstrapAdmin, type OrgMembershipCheck } from "@/server/people/access";
 import type { GitHubUser } from "@/server/github/app";
+import type { LiveInvitation } from "@/server/people/invitations.service";
 import type { recordSignIn } from "@/server/people/people.service";
 
-/** Error codes shown on /sign-in?error=… */
+/** Error codes sent to /login?error=… (NOT_ALLOWED goes on to /access-denied) */
 export const SIGN_IN_ERRORS = {
   NOT_ALLOWED: "NOT_ALLOWED",
   CHECK_FAILED: "SIGN_IN_CHECK_FAILED",
@@ -18,6 +19,9 @@ export type SignInCheckDeps = {
   fetchGitHubUser: (accessToken: string) => Promise<GitHubUser>;
   isOrgMember: OrgMembershipCheck;
   recordSignIn: typeof recordSignIn;
+  findInvitation: (account: { githubId: number; login: string }) => Promise<LiveInvitation | null>;
+  acceptInvitation: (invitationId: string, account: { githubId: number; personId: string }) => Promise<void>;
+  isRemoved: (githubId: number) => Promise<boolean>;
   org?: string;
   bootstrapAdmins: readonly string[];
   log: Logger;
@@ -26,7 +30,7 @@ export type SignInCheckDeps = {
 /**
  * Runs just before Better Auth creates a session, i.e. on every sign-in.
  * Throwing an APIError here stops the session and sends the browser to
- * /sign-in?error=<code>. Nothing about the person is logged except their GitHub login.
+ * /login?error=<code>. Nothing about the person is logged except their GitHub login.
  */
 export async function checkSignIn(authUserId: string, deps: SignInCheckDeps): Promise<void> {
   const account = await deps.findGitHubAccount(authUserId);
@@ -48,11 +52,17 @@ export async function checkSignIn(authUserId: string, deps: SignInCheckDeps): Pr
     throw denied(SIGN_IN_ERRORS.CHECK_FAILED, "Your GitHub account did not match. Please try again.");
   }
 
+  const [invitation, removed] = await Promise.all([
+    deps.findInvitation({ githubId: profile.id, login: profile.login }),
+    deps.isRemoved(profile.id),
+  ]);
   const decision = await decideAccess({
     login: profile.login,
     bootstrapAdmins: deps.bootstrapAdmins,
     org: deps.org,
     isOrgMember: deps.isOrgMember,
+    removed,
+    invited: invitation !== null,
   });
 
   if (!decision.allowed) {
@@ -65,17 +75,22 @@ export async function checkSignIn(authUserId: string, deps: SignInCheckDeps): Pr
       throw denied(SIGN_IN_ERRORS.CHECK_FAILED, "We could not confirm your GitHub org membership. Please try again.");
     }
     deps.log.warn({ event: "sign_in_denied", reason: decision.reason, login: profile.login }, "sign-in denied");
-    throw denied(SIGN_IN_ERRORS.NOT_ALLOWED, "Your GitHub account is not a member of this workspace.");
+    throw denied(SIGN_IN_ERRORS.NOT_ALLOWED, "Your GitHub account doesn't have access to this workspace.");
   }
 
-  await deps.recordSignIn({
+  const person = await deps.recordSignIn({
     githubId: profile.id,
     login: profile.login,
     name: profile.name,
     avatarUrl: profile.avatarUrl,
     authUserId,
     isBootstrapAdmin: isBootstrapAdmin(profile.login, deps.bootstrapAdmins),
+    initialRole: invitation?.role,
   });
+  // First sign-in on an invitation (or one made without a GitHub ID): mark it accepted and pin the account.
+  if (invitation && (invitation.status === "pending" || invitation.githubId === null)) {
+    await deps.acceptInvitation(invitation.id, { githubId: profile.id, personId: person.id });
+  }
   deps.log.info({ event: "sign_in_allowed", reason: decision.reason, login: profile.login }, "sign-in allowed");
 }
 

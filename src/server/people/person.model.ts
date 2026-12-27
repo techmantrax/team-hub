@@ -19,6 +19,9 @@ const personSchema = new Schema(
     hasSignedIn: { type: Boolean, required: true, default: false },
     authUserId: { type: String, default: undefined },
     lastSeenAt: { type: Date, default: null },
+    /** Set when an admin removes the person: they can't sign in, whatever else would let them. */
+    removedAt: { type: Date, default: null },
+    removedBy: { type: String, default: null },
     ...auditFields,
   },
   { collection: "people", timestamps: true },

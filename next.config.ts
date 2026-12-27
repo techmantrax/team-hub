@@ -20,6 +20,7 @@ const nextConfig: NextConfig = {
         destination: "/settings/general",
         permanent: false,
       },
+      { source: "/sign-in", destination: "/login", permanent: true },
     ];
   },
   turbopack: {

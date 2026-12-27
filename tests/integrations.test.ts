@@ -22,6 +22,7 @@ function person(role: "admin" | "member", isActive = true): Person {
     isActive,
     hasSignedIn: true,
     lastSeenAt: null,
+    removed: false,
   };
 }
 

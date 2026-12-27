@@ -17,6 +17,7 @@ export type SettingsItem = { title: string; href: string; adminOnly: boolean; de
 
 export const SETTINGS_NAV: SettingsItem[] = [
   { title: "General", href: "/settings/general", adminOnly: false, description: "Appearance and your profile" },
+  { title: "Members", href: "/settings/members", adminOnly: true, description: "Invite people, roles, remove access" },
   {
     title: "Integrations",
     href: "/settings/integrations",
