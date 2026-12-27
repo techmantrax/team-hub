@@ -5,6 +5,7 @@ import { createIssueAction } from "@/actions/issues";
 import { requireUser } from "@/server/auth/current-user";
 import { getGitHubConnection } from "@/server/github/gateway";
 import { loadOr404 } from "@/server/http/not-found";
+import { ISSUE_TYPES, PRIORITIES, PRIORITY_TITLES, TYPE_TITLES } from "@/server/issues/fields";
 import { COLUMNS, COLUMN_TITLES } from "@/server/issues/status";
 import { getProjectBySlug, listProjectRepos } from "@/server/projects/projects.service";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,28 @@ async function NewIssueForm({ params }: Pick<PageProps<"/projects/[slug]/issues/
               {COLUMNS.map((c) => (
                 <option key={c} value={c}>
                   {COLUMN_TITLES[c]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block space-y-1.5">
+            <span className={labelClass}>Type</span>
+            <select name="type" className={selectClass} defaultValue="">
+              <option value="">No type</option>
+              {ISSUE_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {TYPE_TITLES[t]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block space-y-1.5">
+            <span className={labelClass}>Priority</span>
+            <select name="priority" className={selectClass} defaultValue="">
+              <option value="">No priority</option>
+              {PRIORITIES.map((p) => (
+                <option key={p} value={p}>
+                  {PRIORITY_TITLES[p]}
                 </option>
               ))}
             </select>

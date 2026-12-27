@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { ActionForm } from "@/components/action-form";
 import { MoveSelect } from "@/components/move-select";
 import { AvatarStack, GitHubNotConnected, Loading, SectionHeader, UserAvatar, inputClass } from "@/components/common";
+import { FieldSelect } from "@/components/issues/field-select";
 import { IssueLabel } from "@/components/issues/issue-label";
 import { IssueStatus } from "@/components/issues/issue-status";
 import { CiStatus, PullStateIcon, ReviewStatus } from "@/components/pulls/pull-status";
@@ -13,6 +14,7 @@ import { getGitHubConnection } from "@/server/github/gateway";
 import { loadOr404 } from "@/server/http/not-found";
 import { getIssueDetail } from "@/server/issues/issues.service";
 import { listPullsForIssue } from "@/server/pulls/pulls.service";
+import { ISSUE_TYPES, PRIORITIES, PRIORITY_TITLES, TYPE_TITLES, isFieldLabel } from "@/server/issues/fields";
 import { isStatusLabel } from "@/server/issues/status";
 import { listPeopleWithTeams } from "@/server/people/people.service";
 import { getProjectBySlug } from "@/server/projects/projects.service";
@@ -37,7 +39,7 @@ async function IssueView({ params }: Pick<PageProps<"/projects/[slug]/issues/[is
   const people = (await listPeopleWithTeams(actor)).filter((p) => p.isActive && p.githubId > 0);
   const connection = getGitHubConnection();
   const assigned = new Set(issue.assignees.map((a) => a.login));
-  const labels = issue.labels.filter((l) => !isStatusLabel(l.name));
+  const labels = issue.labels.filter((l) => !isStatusLabel(l.name) && !isFieldLabel(l.name));
 
   return (
     <div className="space-y-6">
@@ -130,6 +132,28 @@ async function IssueView({ params }: Pick<PageProps<"/projects/[slug]/issues/[is
           <SidePanel title="Status">
             <MoveSelect projectId={project.id} issueId={issue.id} column={issue.column} />
           </SidePanel>
+          <SidePanel title="Priority">
+            <FieldSelect
+              projectId={project.id}
+              issueId={issue.id}
+              field="priority"
+              value={issue.priority}
+              options={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_TITLES[p] }))}
+              emptyLabel="No priority"
+              compact
+            />
+          </SidePanel>
+          <SidePanel title="Type">
+            <FieldSelect
+              projectId={project.id}
+              issueId={issue.id}
+              field="type"
+              value={issue.type}
+              options={ISSUE_TYPES.map((t) => ({ value: t, label: TYPE_TITLES[t] }))}
+              emptyLabel="No type"
+              compact
+            />
+          </SidePanel>
           <SidePanel title="Assignees">
             <AvatarStack people={issue.assignees} />
             <ActionForm action={setAssigneesAction} submitLabel="Save assignees" size="sm" className="space-y-2">
@@ -152,12 +176,19 @@ async function IssueView({ params }: Pick<PageProps<"/projects/[slug]/issues/[is
           </SidePanel>
           <SidePanel title="Pull requests">
             {pulls.length === 0 ? (
-              <p className="text-[13px] text-muted-foreground">None yet. A PR that says &ldquo;Fixes #{issue.number}&rdquo; shows up here.</p>
+              <p className="text-[13px] text-muted-foreground">
+                None yet. A PR that says &ldquo;Fixes #{issue.number}&rdquo; shows up here.
+              </p>
             ) : (
               <ul className="space-y-2">
                 {pulls.map((pull) => (
                   <li key={pull.id} className="space-y-0.5">
-                    <a href={pull.htmlUrl} target="_blank" rel="noreferrer" className="flex items-start gap-1.5 text-[13px] hover:underline">
+                    <a
+                      href={pull.htmlUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-start gap-1.5 text-[13px] hover:underline"
+                    >
                       <PullStateIcon state={pull.state} draft={pull.draft} className="mt-0.5" />
                       <span className="min-w-0">
                         <span className="font-mono text-xs text-muted-foreground">#{pull.number}</span> {pull.title}

@@ -28,6 +28,7 @@ project is created, or linked later from its Overview.
 | Issues: title, body, state, labels, assignees, author, dates | Issues, board | Both ways | Import on link, webhooks, nightly catch-up; writes go to GitHub first |
 | Issue comments | Comments on the issue page | Both ways | Same |
 | Labels `status: todo`, `status: in-progress`, `status: review` | Board columns | Both ways | Created on link; Done = closed |
+| Labels `type: bug/feature/task`, `priority: urgent/high/medium/low` | Issue type and priority (issue page, Issues list, Backlog, board cards) | Both ways | Created in the repo the first time they're used (D37) |
 | Label renames and deletes | Labels on issues | GitHub → here | Webhooks |
 | Repo renamed, transferred, deleted, removed from the app | Repo record | GitHub → here | Webhooks |
 
