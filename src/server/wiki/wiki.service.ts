@@ -6,7 +6,7 @@ import { EMPTY_PAGE, type WikiContent } from "@/lib/wiki-extensions";
 import { AppError } from "@/server/http/errors";
 import { logger, type Logger } from "@/server/log/logger";
 import type { Person } from "@/server/people/people.service";
-import { validateContent } from "@/server/wiki/content";
+import { validateContent, wikiSearchText } from "@/server/wiki/content";
 import { getWikiPageModel, getWikiPageVersionModel, type WikiPageDoc } from "@/server/wiki/wiki.model";
 
 /** How long an edit lock lasts without a heartbeat. The editor renews it every minute. */
@@ -158,6 +158,7 @@ export async function createPage(
     parentId,
     title,
     content: EMPTY_PAGE,
+    searchText: "",
     currentVersion: 1,
     lastEditedBy: actor.id,
     lastEditedByLogin: actor.login,
@@ -311,6 +312,7 @@ async function writeVersion(
       $set: {
         title: input.title,
         content: input.content,
+        searchText: wikiSearchText(input.content),
         currentVersion: next,
         lastEditedBy: actor.id,
         lastEditedByLogin: actor.login,

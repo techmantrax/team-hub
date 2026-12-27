@@ -22,6 +22,7 @@ const TOP_LEVEL: Record<string, string> = {
   wiki: "Wiki",
   people: "People",
   notifications: "Notifications",
+  search: "Search",
   settings: "Settings",
 };
 

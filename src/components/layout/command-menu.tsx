@@ -21,12 +21,13 @@ import { Kbd } from "@/components/ui/kbd";
 import type { ShellProject, ShellUser } from "@/server/workspace/shell";
 
 /**
- * "Go to" menu (⌘K / Ctrl K): jump to any screen or project, switch theme.
- * It searches navigation only. Full-text search of issues, pages and documents
- * arrives with Atlas Search (docs/implementation-roadmap.md).
+ * "Go to" menu (⌘K / Ctrl K): jump to any screen or project, switch theme, or search
+ * everything: the last entry always offers the full search page for what was typed, so Enter
+ * still picks the best screen match and falls back to search when nothing else matches.
  */
 export function CommandMenu({ user, projects }: { user: ShellUser; projects: ShellProject[] }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const router = useRouter();
   const { setTheme } = useTheme();
 
@@ -43,6 +44,7 @@ export function CommandMenu({ user, projects }: { user: ShellUser; projects: She
 
   const go = (href: string) => {
     setOpen(false);
+    setQuery("");
     router.push(href);
   };
   const settings = SETTINGS_NAV.filter((item) => !item.adminOnly || user.role === "admin");
@@ -62,9 +64,9 @@ export function CommandMenu({ user, projects }: { user: ShellUser; projects: She
       </Button>
       <CommandDialog open={open} onOpenChange={setOpen} title="Go to" description="Jump to a screen or project">
         <Command>
-          <CommandInput placeholder="Go to a screen or project…" />
+          <CommandInput placeholder="Go to a screen or project, or search…" value={query} onValueChange={setQuery} />
           <CommandList>
-            <CommandEmpty>Nothing matches.</CommandEmpty>
+            {query.trim() ? null : <CommandEmpty>Nothing matches.</CommandEmpty>}
             <CommandGroup heading="Workspace">
               {WORKSPACE_NAV.map((item) => (
                 <CommandItem key={item.href} value={`workspace ${item.title}`} onSelect={() => go(item.href)}>
@@ -137,6 +139,18 @@ export function CommandMenu({ user, projects }: { user: ShellUser; projects: She
                 Use system theme
               </CommandItem>
             </CommandGroup>
+            {query.trim() ? (
+              <CommandGroup heading="Search" forceMount>
+                <CommandItem
+                  forceMount
+                  value={`search-everything ${query}`}
+                  onSelect={() => go(`/search?q=${encodeURIComponent(query.trim())}`)}
+                >
+                  <Search />
+                  <span className="truncate">Search everything for &ldquo;{query.trim()}&rdquo;</span>
+                </CommandItem>
+              </CommandGroup>
+            ) : null}
           </CommandList>
         </Command>
       </CommandDialog>
