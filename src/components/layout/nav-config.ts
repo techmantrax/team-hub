@@ -1,15 +1,27 @@
-import { BookOpen, FileText, GitPullRequest, House, Kanban, LayoutList, Users, type LucideIcon } from "lucide-react";
+import {
+  BookOpen,
+  CircleDot,
+  FileText,
+  GitPullRequest,
+  House,
+  Inbox,
+  Kanban,
+  LayoutList,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 
 /**
  * Navigation the whole app shares (sidebar, Go-to menu, project tabs).
- * Only screens that work are listed. Issues, Documents, Wiki (across projects)
- * and Notifications join this list when they are built, see docs/implementation-roadmap.md.
+ * Only screens that work are listed. Documents, Wiki (across projects) and
+ * Notifications join this list when they are built, see docs/implementation-roadmap.md.
  */
 export type NavItem = { title: string; href: string; icon: LucideIcon };
 
 export const WORKSPACE_NAV: NavItem[] = [
   { title: "Overview", href: "/overview", icon: House },
   { title: "Projects", href: "/projects", icon: LayoutList },
+  { title: "Issues", href: "/issues", icon: CircleDot },
   { title: "People", href: "/people", icon: Users },
 ];
 
@@ -34,7 +46,9 @@ export const SETTINGS_NAV: SettingsItem[] = [
 
 export const PROJECT_TABS = [
   { key: "overview", label: "Overview", path: "", icon: LayoutList },
+  { key: "issues", label: "Issues", path: "/issues", icon: CircleDot },
   { key: "board", label: "Board", path: "/board", icon: Kanban },
+  { key: "backlog", label: "Backlog", path: "/backlog", icon: Inbox },
   { key: "pulls", label: "Pull requests", path: "/pulls", icon: GitPullRequest },
   { key: "people", label: "Who's on what", path: "/people", icon: Users },
   { key: "docs", label: "Documents", path: "/docs", icon: FileText },
@@ -43,13 +57,12 @@ export const PROJECT_TABS = [
 
 export type ProjectTab = (typeof PROJECT_TABS)[number]["key"];
 
-/** Which project tab a path belongs to. Issue pages belong to the board. */
+/** Which project tab a path belongs to. Single issue pages belong to Issues. */
 export function projectTabFor(pathname: string, slug: string): ProjectTab | null {
   const base = `/projects/${slug}`;
   if (pathname !== base && !pathname.startsWith(`${base}/`)) return null;
   const next = pathname.slice(base.length).split("/")[1] ?? "";
   if (next === "") return "overview";
-  if (next === "issues") return "board";
   const tab = PROJECT_TABS.find((t) => t.path === `/${next}`);
   return tab ? tab.key : null;
 }

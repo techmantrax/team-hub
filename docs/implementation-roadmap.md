@@ -28,7 +28,7 @@ Acceptance criteria, all checked:
 - [x] Keyboard: ⌘K, ⌘B, focus rings visible, board cards movable without a mouse.
 - [x] Lint, typecheck, unit tests, browser tests and production build pass.
 
-Not done in Phase 1, on purpose: global Issues, Documents and Wiki pages, notifications, search
+Not done in Phase 1, on purpose: global Issues (done in Phase 3), Documents and Wiki pages, notifications, search
 (they need their data features first).
 
 ## Phase 1.5: project frame (done)
@@ -44,9 +44,15 @@ Not done in Phase 1, on purpose: global Issues, Documents and Wiki pages, notifi
 - `/login` (old `/sign-in` redirects) and an Access denied page.
 - Rate limiting on sign-in (database-backed). The webhook route relies on signature checks instead (D36).
 
+## Phase 3: issues (done)
+
+- Issues list per project and across projects (sidebar → Issues): filters for state, status, type, priority, assignee, repo and text; sort by last change, newest or priority; filters live in the URL (D37).
+- Backlog tab: open To do issues grouped by priority, with the priority editable in place.
+- Type and priority as GitHub labels, editable on the issue page and when creating an issue, shown on board cards.
+
 ## Phase 3+: features, in the spec's order
 
-1. **Issues:** global and per-project issue list (TanStack Table), filters, issue types (bug, feature, task), priority, parent/child (GitHub sub-issues), backlog, sync status per issue, `sync_conflicts` log.
+1. **Issues, later:** parent/child (GitHub sub-issues), sync status per issue, `sync_conflicts` log.
 2. **Wiki extras:** tables, images, comments, @mentions, templates, links to issues and documents, page diff.
 3. **Documents:** checksum per version, global Documents page.
 4. **Collaboration:** notifications and activity feed, Atlas Search across projects, issues, docs, wiki and people, audit log, saved filters.

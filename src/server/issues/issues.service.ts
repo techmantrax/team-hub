@@ -2,8 +2,22 @@ import { isValidObjectId, Types } from "mongoose";
 import { z } from "zod";
 import type { GitHubGateway, GhIssue } from "@/server/github/gateway";
 import { AppError } from "@/server/http/errors";
-import { applyComment, applyIssue } from "@/server/issues/apply";
+import { applyComment, applyIssue, labelsOf } from "@/server/issues/apply";
 import { getCommentModel, getIssueModel, type IssueDoc } from "@/server/issues/issue.model";
+import {
+  ISSUE_TYPES,
+  PRIORITIES,
+  isPriorityLabel,
+  isTypeLabel,
+  labelMatcher,
+  priorityFor,
+  priorityLabel,
+  priorityRank,
+  typeFor,
+  typeLabel,
+  type IssueType,
+  type Priority,
+} from "@/server/issues/fields";
 import { COLUMNS, isStatusLabel, labelFor, type Column } from "@/server/issues/status";
 import { logger, type Logger } from "@/server/log/logger";
 import type { Person } from "@/server/people/people.service";
@@ -22,6 +36,8 @@ export type IssueCard = {
   title: string;
   state: "open" | "closed";
   column: Column;
+  type: IssueType | null;
+  priority: Priority | null;
   labels: Array<{ name: string; color: string }>;
   assignees: IssuePerson[];
   commentsCount: number;
@@ -47,6 +63,8 @@ function requireActive(actor: Person): void {
 }
 
 function toCard(doc: StoredIssue, repoNames: Map<string, string>): IssueCard {
+  const labels = (doc.labels ?? []).map((l) => ({ name: l.name ?? "", color: l.color ?? "" }));
+  const names = labels.map((l) => l.name);
   return {
     id: doc._id.toString(),
     repoId: doc.repoId.toString(),
@@ -55,7 +73,9 @@ function toCard(doc: StoredIssue, repoNames: Map<string, string>): IssueCard {
     title: doc.title,
     state: doc.state as "open" | "closed",
     column: doc.column as Column,
-    labels: (doc.labels ?? []).map((l) => ({ name: l.name ?? "", color: l.color ?? "" })),
+    type: typeFor(names),
+    priority: priorityFor(names),
+    labels,
     assignees: (doc.assignees ?? []).map((a) => ({ githubId: a.githubId, login: a.login, avatarUrl: a.avatarUrl ?? null })),
     commentsCount: doc.commentsCount ?? 0,
     htmlUrl: doc.htmlUrl,
@@ -125,7 +145,9 @@ export async function getIssueDetail(actor: Person, projectId: string, issueId: 
   return {
     ...toCard(doc as StoredIssue, repoNames),
     body: doc.body ?? "",
-    author: doc.author ? { githubId: doc.author.githubId, login: doc.author.login, avatarUrl: doc.author.avatarUrl ?? null } : null,
+    author: doc.author
+      ? { githubId: doc.author.githubId, login: doc.author.login, avatarUrl: doc.author.avatarUrl ?? null }
+      : null,
     createdAt: doc.githubCreatedAt,
     closedAt: doc.closedAt ?? null,
     projectId: doc.projectId ? doc.projectId.toString() : null,
@@ -137,6 +159,134 @@ export async function getIssueDetail(actor: Person, projectId: string, issueId: 
       htmlUrl: c.htmlUrl,
     })),
   };
+}
+
+// ---------- issue lists (per project, and across projects) ----------
+
+export type IssueSort = "updated" | "created" | "priority";
+export type IssueListFilters = {
+  /** One project; leave out for every active project. */
+  projectId?: string;
+  state?: "open" | "closed" | "all";
+  column?: Column;
+  type?: IssueType | "none";
+  priority?: Priority | "none";
+  assignee?: number | "none";
+  repoId?: string;
+  q?: string;
+  sort?: IssueSort;
+};
+export type IssueListItem = IssueCard & { projectId: string; projectSlug: string; projectName: string; createdAt: Date };
+export type IssueList = { items: IssueListItem[]; total: number; limit: number };
+
+const LIST_LIMIT = 200;
+
+function fieldFilter(
+  specs: ReadonlyArray<{ name: string; color: string; description: string }>,
+  value: string | undefined,
+  all: readonly string[],
+) {
+  if (!value) return null;
+  if (value === "none") return { "labels.name": { $nin: specs.map(labelMatcher) } };
+  const index = all.indexOf(value);
+  return index === -1 ? null : { "labels.name": labelMatcher(specs[index]) };
+}
+
+/**
+ * Issues as a list, with filters and sorting. Reads our synced copy, so it is fast and works
+ * while GitHub is slow. Type and priority come from labels, matched case-insensitively.
+ */
+export async function listIssues(actor: Person, filters: IssueListFilters = {}): Promise<IssueList> {
+  requireActive(actor);
+  const Projects = await getProjectModel();
+  const projects = filters.projectId
+    ? await Projects.find({ _id: isValidObjectId(filters.projectId) ? filters.projectId : null }, { name: 1, slug: 1 }).lean()
+    : await Projects.find({ archivedAt: null }, { name: 1, slug: 1 }).lean();
+  if (projects.length === 0) return { items: [], total: 0, limit: LIST_LIMIT };
+  const projectById = new Map(projects.map((p) => [p._id.toString(), p]));
+
+  const and: Record<string, unknown>[] = [{ projectId: { $in: projects.map((p) => p._id) } }];
+  const state = filters.state ?? "open";
+  if (filters.column) and.push({ column: filters.column });
+  else if (state !== "all") and.push({ state });
+  if (filters.assignee === "none") and.push({ assignees: { $size: 0 } });
+  else if (typeof filters.assignee === "number" && Number.isFinite(filters.assignee))
+    and.push({ "assignees.githubId": filters.assignee });
+  if (filters.repoId && isValidObjectId(filters.repoId)) and.push({ repoId: new Types.ObjectId(filters.repoId) });
+  const typeMatch = fieldFilter(TYPE_SPECS, filters.type, ISSUE_TYPES);
+  if (typeMatch) and.push(typeMatch);
+  const priorityMatch = fieldFilter(PRIORITY_SPECS, filters.priority, PRIORITIES);
+  if (priorityMatch) and.push(priorityMatch);
+  const q = filters.q?.trim();
+  if (q) {
+    const asNumber = Number(q.replace(/^#/, ""));
+    and.push({
+      $or: [
+        { title: { $regex: escapeRegex(q), $options: "i" } },
+        ...(Number.isInteger(asNumber) && asNumber > 0 ? [{ number: asNumber }] : []),
+      ],
+    });
+  }
+
+  const Issues = await getIssueModel();
+  const filter = { $and: and };
+  const sortBy: Record<string, -1> = filters.sort === "created" ? { githubCreatedAt: -1 } : { githubUpdatedAt: -1 };
+  const [docs, total] = await Promise.all([
+    // Priority lives in labels, so sort by it after reading; the newest 1000 are enough for that.
+    Issues.find(filter)
+      .sort(sortBy)
+      .limit(filters.sort === "priority" ? 1000 : LIST_LIMIT)
+      .lean(),
+    Issues.countDocuments(filter),
+  ]);
+
+  const Repos = await getRepoModel();
+  const repos = await Repos.find({ _id: { $in: [...new Set(docs.map((d) => d.repoId.toString()))] } }, { name: 1 }).lean();
+  const repoNames = new Map(repos.map((r) => [r._id.toString(), r.name]));
+
+  let items: IssueListItem[] = docs.map((doc) => {
+    const project = projectById.get(doc.projectId!.toString())!;
+    return {
+      ...toCard(doc as StoredIssue, repoNames),
+      projectId: project._id.toString(),
+      projectSlug: project.slug,
+      projectName: project.name,
+      createdAt: doc.githubCreatedAt,
+    };
+  });
+  if (filters.sort === "priority") {
+    items = items
+      .map((item, index) => ({ item, index }))
+      .sort((a, b) => priorityRank(a.item.priority) - priorityRank(b.item.priority) || a.index - b.index)
+      .slice(0, LIST_LIMIT)
+      .map(({ item }) => item);
+  }
+  return { items, total, limit: LIST_LIMIT };
+}
+
+const TYPE_SPECS = ISSUE_TYPES.map((t) => typeLabel(t));
+const PRIORITY_SPECS = PRIORITIES.map((p) => priorityLabel(p));
+
+export type BacklogGroup = { priority: Priority | null; issues: IssueCard[] };
+
+/** Open issues still in To do, grouped by priority (urgent first, then no priority last). */
+export async function getBacklog(actor: Person, projectId: string): Promise<BacklogGroup[]> {
+  requireActive(actor);
+  const Issues = await getIssueModel();
+  const repoNames = await repoNamesFor(projectId);
+  const docs = await Issues.find({ projectId: new Types.ObjectId(projectId), column: "todo", state: "open" })
+    .sort({ githubCreatedAt: 1 })
+    .limit(1000)
+    .lean();
+  const groups = new Map<Priority | null, IssueCard[]>([
+    ...PRIORITIES.map((p) => [p, []] as [Priority, IssueCard[]]),
+    [null, []],
+  ]);
+  for (const doc of docs) {
+    const card = toCard(doc as StoredIssue, repoNames);
+    groups.get(card.priority)!.push(card);
+  }
+  return [...groups.entries()].map(([priority, issues]) => ({ priority, issues }));
 }
 
 export type PersonWorkload = {
@@ -183,7 +333,10 @@ export async function listMyOpenIssues(actor: Person, limit = 50): Promise<MyIss
 }
 
 /** "Who's on what": open work per assignee, with what they're actively on and when they last touched it. */
-export async function getWorkload(actor: Person, projectId: string): Promise<{ people: PersonWorkload[]; unassignedOpen: number }> {
+export async function getWorkload(
+  actor: Person,
+  projectId: string,
+): Promise<{ people: PersonWorkload[]; unassignedOpen: number }> {
   const board = await getBoard(actor, projectId);
   const byPerson = new Map<number, PersonWorkload>();
   const entry = (p: IssuePerson) => {
@@ -222,7 +375,9 @@ export async function getWorkload(actor: Person, projectId: string): Promise<{ p
   }
 
   const people = [...byPerson.values()].sort(
-    (a, b) => b.counts.in_progress + b.counts.review - (a.counts.in_progress + a.counts.review) || a.person.login.localeCompare(b.person.login),
+    (a, b) =>
+      b.counts.in_progress + b.counts.review - (a.counts.in_progress + a.counts.review) ||
+      a.person.login.localeCompare(b.person.login),
   );
   return { people, unassignedOpen };
 }
@@ -262,16 +417,18 @@ async function loadIssueForWrite(projectId: string, issueId: string) {
 }
 
 /** Runs a GitHub write; logs it either way. Failures become a 502 the user can read. */
-async function writeToGitHub<T>(
-  what: string,
-  repo: RepoTarget,
-  actor: Person,
-  log: Logger,
-  work: () => Promise<T>,
-): Promise<T> {
+async function writeToGitHub<T>(what: string, repo: RepoTarget, actor: Person, log: Logger, work: () => Promise<T>): Promise<T> {
   try {
     const result = await work();
-    await recordSyncEvent({ kind: "write", direction: "out", status: "ok", repoId: repo.id, subject: repo.fullName, actor: actor.id, message: what });
+    await recordSyncEvent({
+      kind: "write",
+      direction: "out",
+      status: "ok",
+      repoId: repo.id,
+      subject: repo.fullName,
+      actor: actor.id,
+      message: what,
+    });
     return result;
   } catch (error) {
     await recordSyncEvent({
@@ -300,23 +457,37 @@ export async function createIssue(
   actor: Person,
   gh: GitHubGateway,
   projectId: string,
-  input: { repoId: string; title: unknown; body?: unknown; column?: unknown; assignees?: string[] },
+  input: {
+    repoId: string;
+    title: unknown;
+    body?: unknown;
+    column?: unknown;
+    type?: unknown;
+    priority?: unknown;
+    assignees?: string[];
+  },
   log: Logger = logger,
 ): Promise<string> {
   requireActive(actor);
   const title = parse(titleSchema, input.title, "title");
   const body = parse(bodySchema, input.body ?? "", "body");
   const column = parse(z.enum(COLUMNS), input.column ?? "todo", "column");
+  const type = parse(optionalField(ISSUE_TYPES), input.type, "type");
+  const priority = parse(optionalField(PRIORITIES), input.priority, "priority");
   const repo = await loadRepo(input.repoId, projectId);
 
   const created = await writeToGitHub(`Created issue "${title}"`, repo, actor, log, async () => {
+    const fieldLabels = [type ? typeLabel(type) : null, priority ? priorityLabel(priority) : null].filter((l) => l !== null);
+    for (const label of fieldLabels) await gh.ensureLabel(repo.owner, repo.name, label);
     const issue = await gh.createIssue(repo.owner, repo.name, {
       title,
       body: withAttribution(body, actor),
-      labels: column === "done" ? [] : [labelFor(column)],
+      labels: [...(column === "done" ? [] : [labelFor(column)]), ...fieldLabels.map((l) => l.name)],
       assignees: input.assignees ?? [],
     });
-    return column === "done" ? gh.updateIssue(repo.owner, repo.name, issue.number, { state: "closed", state_reason: "completed" }) : issue;
+    return column === "done"
+      ? gh.updateIssue(repo.owner, repo.name, issue.number, { state: "closed", state_reason: "completed" })
+      : issue;
   });
   return applyFromGitHub(repo, created);
 }
@@ -370,6 +541,54 @@ export async function moveIssue(
     }
     if (!current.some((name) => name.toLowerCase() === target.toLowerCase())) {
       await gh.addLabels(repo.owner, repo.name, issue.number, [target]);
+    }
+    return gh.getIssue(repo.owner, repo.name, issue.number);
+  });
+  await applyFromGitHub(repo, fresh);
+}
+
+/** "" or missing means "not set"; anything else must be one of the values. */
+function optionalField<T extends string>(values: readonly [T, ...T[]]) {
+  return z.preprocess((v) => (v === "" || v === undefined || v === null ? null : v), z.enum(values).nullable());
+}
+
+/**
+ * Sets an issue's type or priority (null clears it). Only labels of that kind are touched;
+ * the label is created in the repo first, so it gets our colour instead of GitHub's grey.
+ */
+export async function setIssueField(
+  actor: Person,
+  gh: GitHubGateway,
+  projectId: string,
+  issueId: string,
+  field: "type" | "priority",
+  rawValue: unknown,
+  log: Logger = logger,
+): Promise<void> {
+  requireActive(actor);
+  const value =
+    field === "type" ? parse(optionalField(ISSUE_TYPES), rawValue, field) : parse(optionalField(PRIORITIES), rawValue, field);
+  const { issue, repo } = await loadIssueForWrite(projectId, issueId);
+  const isKind = field === "type" ? isTypeLabel : isPriorityLabel;
+  const target = value === null ? null : field === "type" ? typeLabel(value as IssueType) : priorityLabel(value as Priority);
+  const plan = (names: string[]) => {
+    const current = names.filter(isKind);
+    const keep = target ? current.filter((n) => n.toLowerCase() === target.name.toLowerCase()) : [];
+    return { current, keep, done: current.length === keep.length && (target === null || keep.length > 0) };
+  };
+  if (plan((issue.labels ?? []).map((l) => l.name ?? "")).done) return;
+
+  const fresh = await writeToGitHub(`Set ${field} of #${issue.number} to ${value ?? "none"}`, repo, actor, log, async () => {
+    // Plan from GitHub's labels, not our copy: someone may have labelled it there a moment ago.
+    const live = await gh.getIssue(repo.owner, repo.name, issue.number);
+    const { current, keep, done } = plan(labelsOf(live).map((l) => l.name));
+    if (done) return live;
+    for (const name of current) {
+      if (!keep.includes(name)) await gh.removeLabel(repo.owner, repo.name, issue.number, name);
+    }
+    if (target && keep.length === 0) {
+      await gh.ensureLabel(repo.owner, repo.name, target);
+      await gh.addLabels(repo.owner, repo.name, issue.number, [target.name]);
     }
     return gh.getIssue(repo.owner, repo.name, issue.number);
   });

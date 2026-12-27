@@ -6,7 +6,7 @@ import { requireUser } from "@/server/auth/current-user";
 import { getGitHubConnection, type GitHubGateway } from "@/server/github/gateway";
 import { runAction, type ActionState } from "@/server/http/action-state";
 import { AppError } from "@/server/http/errors";
-import { addComment, createIssue, editIssue, moveIssue, setAssignees } from "@/server/issues/issues.service";
+import { addComment, createIssue, editIssue, moveIssue, setAssignees, setIssueField } from "@/server/issues/issues.service";
 
 function text(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "");
@@ -28,6 +28,8 @@ export async function createIssueAction(_prev: ActionState, formData: FormData):
       title: text(formData, "title"),
       body: text(formData, "body"),
       column: text(formData, "column") || "todo",
+      type: text(formData, "type"),
+      priority: text(formData, "priority"),
     });
     target = `/projects/${text(formData, "slug")}/issues/${issueId}`;
   });
@@ -51,6 +53,15 @@ export async function moveIssueAction(_prev: ActionState, formData: FormData): P
   const actor = await requireUser();
   return runAction("issue_move", async () => {
     await moveIssue(actor, gateway(), text(formData, "projectId"), text(formData, "issueId"), text(formData, "column"));
+    refresh();
+  });
+}
+
+export async function setIssueFieldAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireUser();
+  return runAction("issue_field", async () => {
+    const field = text(formData, "field") === "type" ? "type" : "priority";
+    await setIssueField(actor, gateway(), text(formData, "projectId"), text(formData, "issueId"), field, text(formData, "value"));
     refresh();
   });
 }

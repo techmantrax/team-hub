@@ -18,6 +18,7 @@ import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 import { moveIssueAction } from "@/actions/issues";
 import { AvatarStack } from "@/components/common/user-avatar";
+import { PriorityIcon, TypeIcon } from "@/components/issues/issue-fields";
 import { IssueLabel } from "@/components/issues/issue-label";
 import { COLUMN_LABELS, IssueStatusIcon, type IssueColumn } from "@/components/issues/issue-status";
 import { CiStatus } from "@/components/pulls/pull-status";
@@ -33,6 +34,7 @@ import {
 import { formatDate } from "@/lib/format";
 import { BOARD_COLUMNS, relocate, type BoardData } from "@/lib/board";
 import { cn } from "@/lib/utils";
+import { isFieldLabel } from "@/server/issues/fields";
 import type { IssueCard } from "@/server/issues/issues.service";
 
 const STATUS_PREFIX = "status:";
@@ -219,7 +221,7 @@ function CardBody({
   overlay?: boolean;
   onMove?: (to: IssueColumn) => void;
 }) {
-  const labels = card.labels.filter((l) => !l.name.toLowerCase().startsWith(STATUS_PREFIX));
+  const labels = card.labels.filter((l) => !l.name.toLowerCase().startsWith(STATUS_PREFIX) && !isFieldLabel(l.name));
   return (
     <div
       className={cn(
@@ -228,8 +230,12 @@ function CardBody({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate font-mono text-[11px] text-muted-foreground">
-          {card.repoName}#{card.number}
+        <span className="flex min-w-0 items-center gap-1.5">
+          {card.priority ? <PriorityIcon priority={card.priority} /> : null}
+          {card.type ? <TypeIcon type={card.type} /> : null}
+          <span className="truncate font-mono text-[11px] text-muted-foreground">
+            {card.repoName}#{card.number}
+          </span>
         </span>
         <span className="flex items-center gap-1.5">
           {moving ? <Loader2 className="size-3 animate-spin text-muted-foreground" aria-label="Saving to GitHub" /> : null}
@@ -257,7 +263,11 @@ function CardBody({
               className="inline-flex items-center gap-1"
               title={`${card.pulls.total} pull request${card.pulls.total === 1 ? "" : "s"}${card.pulls.merged ? `, ${card.pulls.merged} merged` : ""}`}
             >
-              {card.pulls.open === 0 && card.pulls.merged > 0 ? <GitMerge className="size-3 text-primary" aria-hidden /> : <GitPullRequest className="size-3" aria-hidden />}
+              {card.pulls.open === 0 && card.pulls.merged > 0 ? (
+                <GitMerge className="size-3 text-primary" aria-hidden />
+              ) : (
+                <GitPullRequest className="size-3" aria-hidden />
+              )}
               <span className="tabular-nums">{card.pulls.total}</span>
               <span className="sr-only">pull requests</span>
               <CiStatus ci={card.pulls.ci} className="ml-0.5 [&_svg]:size-3" />
