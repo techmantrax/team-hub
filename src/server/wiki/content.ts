@@ -62,3 +62,8 @@ export function plainText(node: unknown): string {
   const { text, content } = node as { text?: string; content?: unknown[] };
   return (text ?? "") + (content ?? []).map(plainText).join(" ");
 }
+
+/** What search matches a page's body against: its plain text on one line, capped at 100,000 characters. */
+export function wikiSearchText(content: unknown): string {
+  return plainText(content).replace(/\s+/g, " ").trim().slice(0, 100_000);
+}

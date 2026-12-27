@@ -21,7 +21,7 @@ function watchErrors(page: Page): string[] {
   return errors;
 }
 
-const PAGES = ["/overview", "/projects", "/issues", "/notifications", "/people", "/settings/general", "/settings/integrations", "/settings/synchronization"];
+const PAGES = ["/overview", "/projects", "/issues", "/notifications", "/search?q=test", "/people", "/settings/general", "/settings/integrations", "/settings/synchronization"];
 
 test.describe("workspace shell", () => {
   test("sidebar, breadcrumbs and page heading line up for the current page", async ({ page }) => {
@@ -91,7 +91,7 @@ test.describe("go to menu", () => {
     await page.keyboard.press("ControlOrMeta+k");
     const dialog = page.getByRole("dialog", { name: "Go to" });
     await expect(dialog).toBeVisible();
-    await dialog.getByPlaceholder("Go to a screen or project…").fill("integrations");
+    await dialog.getByPlaceholder("Go to a screen or project, or search…").fill("integrations");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/settings\/integrations$/);
     await expect(dialog).toBeHidden();

@@ -12,6 +12,8 @@ const pageSchema = new Schema(
     parentId: { type: Schema.Types.ObjectId, ref: "WikiPage", default: null },
     title: { type: String, required: true },
     content: { type: Schema.Types.Mixed, required: true },
+    /** Plain text of the content, for search. Filled on save; older pages are filled by the first search. */
+    searchText: { type: String },
     currentVersion: { type: Number, required: true, default: 1 },
     lastEditedBy: { type: String, required: true },
     lastEditedByLogin: { type: String, required: true },
