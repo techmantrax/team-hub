@@ -12,7 +12,10 @@ function deps(overrides: Partial<SignInCheckDeps> = {}): SignInCheckDeps {
     clearAccountTokens: vi.fn(async () => undefined),
     fetchGitHubUser: vi.fn(async () => profile),
     isOrgMember: vi.fn(async () => true),
-    recordSignIn: vi.fn(async () => ({}) as Person),
+    recordSignIn: vi.fn(async () => ({ id: "person-1" }) as Person),
+    findInvitation: vi.fn(async () => null),
+    acceptInvitation: vi.fn(async () => undefined),
+    isRemoved: vi.fn(async () => false),
     org: "acme",
     bootstrapAdmins: ["boss"],
     log: logger,
@@ -49,6 +52,38 @@ describe("checkSignIn", () => {
     await checkSignIn("user-1", d);
     expect(d.isOrgMember).not.toHaveBeenCalled();
     expect(d.recordSignIn).toHaveBeenCalledWith(expect.objectContaining({ isBootstrapAdmin: true }));
+  });
+
+  it("lets in someone on the invite list without asking GitHub, with the invited role, and accepts the invite", async () => {
+    const d = deps({
+      isOrgMember: vi.fn(async () => false),
+      findInvitation: vi.fn(async () => ({ id: "inv-1", role: "admin" as const, status: "pending" as const, githubId: 42 })),
+    });
+    await checkSignIn("user-1", d);
+    expect(d.isOrgMember).not.toHaveBeenCalled();
+    expect(d.recordSignIn).toHaveBeenCalledWith(expect.objectContaining({ githubId: 42, initialRole: "admin" }));
+    expect(d.acceptInvitation).toHaveBeenCalledWith("inv-1", { githubId: 42, personId: "person-1" });
+  });
+
+  it("doesn't touch an invitation that was already accepted for this account", async () => {
+    const d = deps({ findInvitation: vi.fn(async () => ({ id: "inv-1", role: "member" as const, status: "accepted" as const, githubId: 42 })) });
+    await checkSignIn("user-1", d);
+    expect(d.acceptInvitation).not.toHaveBeenCalled();
+  });
+
+  it("keeps out someone an admin removed, even if GitHub or an old invitation would let them in", async () => {
+    const d = deps({
+      isRemoved: vi.fn(async () => true),
+      findInvitation: vi.fn(async () => ({ id: "inv-1", role: "member" as const, status: "accepted" as const, githubId: 42 })),
+    });
+    expect(await errorCode(checkSignIn("user-1", d))).toBe("NOT_ALLOWED");
+    expect(d.recordSignIn).not.toHaveBeenCalled();
+    expect(d.clearAccountTokens).toHaveBeenCalledWith("user-1");
+  });
+
+  it("always lets a bootstrap admin in, even one marked removed", async () => {
+    const d = deps({ isRemoved: vi.fn(async () => true), fetchGitHubUser: vi.fn(async () => ({ ...profile, login: "boss" })) });
+    await expect(checkSignIn("user-1", d)).resolves.toBeUndefined();
   });
 
   it("refuses a non-member, clears their stored GitHub token and records nothing", async () => {

@@ -38,11 +38,11 @@ Not done in Phase 1, on purpose: global Issues, Documents and Wiki pages, notifi
 - Repos picked when creating a project; the sidebar updates at once (D26).
 - `docs/github-integration.md`: what is synced and what can be added.
 
-## Phase 2: workspace access (next)
+## Phase 2: workspace access (done)
 
-- Invite list kept by Admins instead of the GitHub org check (D14); Settings → Members.
-- `/login` and an Access denied page; profile refresh for invited people only.
-- Rate limiting on sign-in and webhook routes.
+- Invite list kept by admins (D36); Settings → Members: invite, revoke, roles, remove.
+- `/login` (old `/sign-in` redirects) and an Access denied page.
+- Rate limiting on sign-in (database-backed). The webhook route relies on signature checks instead (D36).
 
 ## Phase 3+: features, in the spec's order
 

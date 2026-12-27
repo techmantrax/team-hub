@@ -31,6 +31,14 @@ export class FakeGitHub implements GitHubGateway {
     return this.members;
   }
 
+  /** Extra GitHub accounts that exist but aren't org members (for invitations). */
+  users: GhUser[] = [];
+
+  async getUser(login: string) {
+    this.maybeFail("getUser");
+    return [...this.members, ...this.users].find((u) => u.login.toLowerCase() === login.toLowerCase()) ?? null;
+  }
+
   async getUserName(login: string) {
     this.maybeFail("getUserName");
     return this.names.get(login) ?? null;

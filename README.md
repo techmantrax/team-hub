@@ -17,7 +17,7 @@ An internal engineering workspace (repo: `team-hub`): projects linked to GitHub 
 | P1 Design system + shell | Tokens, light/dark, sidebar, header, breadcrumbs, Go to (⌘K), Overview, Settings, drag-and-drop board | done |
 | P1.5 Project frame | Persistent project header and tabs, repos picked at project creation (demo data removed again) | done |
 | P1.6 PRs + CI | Pull requests and CI status synced from GitHub, shown on issues, cards and a project tab | done |
-| P2 Workspace access | Invite list instead of org check, Settings → Members, Access denied page | next |
+| P2 Workspace access | Invite list, Settings → Members, /login and Access denied, sign-in rate limiting | done |
 | Later | See [docs/implementation-roadmap.md](docs/implementation-roadmap.md) | |
 | Go-live | Real GitHub sign-in, Vercel prod, Atlas backups, alerts, security check | last |
 

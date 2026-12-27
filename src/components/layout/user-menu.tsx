@@ -58,7 +58,7 @@ export function UserMenu({ user }: { user: ShellUser }) {
               onSelect={() =>
                 startTransition(async () => {
                   await authClient.signOut();
-                  router.replace("/sign-in");
+                  router.replace("/login");
                 })
               }
             >

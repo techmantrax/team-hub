@@ -83,8 +83,8 @@ Then **Deployments → the latest → Redeploy**, so the build picks up the vari
 5. Change an issue on GitHub: it updates here within seconds (webhook). **Settings → Synchronization** shows each step and any failure.
 6. Delete the downloaded `.pem` from your computer once it's stored in Vercel.
 
-## Before the team uses it
+## Letting the team in
 
-- The workspace invite list (Phase 2): on a personal account only the owner and `BOOTSTRAP_ADMIN_LOGINS` can sign in until then.
-- Rate limiting on sign-in and the webhook route.
-- An alert when syncs keep failing.
+**Settings → Members → Invite someone**: add each person's GitHub username, then send them the sign-in link shown there. They sign in with that GitHub account; nobody else can.
+
+Still to come: an alert when syncs keep failing.

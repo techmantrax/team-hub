@@ -6,6 +6,7 @@ import { getEnv } from "@/server/config/env";
 import { getDb, getMongoClient } from "@/server/db/mongo";
 import { fetchGitHubUser, isOrgMember } from "@/server/github/app";
 import { logger } from "@/server/log/logger";
+import { acceptInvitation, findLiveInvitation, isRemovedFromWorkspace } from "@/server/people/invitations.service";
 import { recordSignIn } from "@/server/people/people.service";
 import { githubAccountEmail } from "@/server/auth/github-email";
 import { checkSignIn, type GitHubAccount } from "@/server/auth/sign-in-check";
@@ -50,11 +51,19 @@ function createAuth() {
         mapProfileToUser: (profile) => ({ email: githubAccountEmail(profile) }),
       },
     },
+    // Shared across serverless instances (database storage). Sign-in starts are limited harder.
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      window: 60,
+      max: 100,
+      customRules: { "/sign-in/social": { window: 60, max: 10 } },
+    },
     session: {
       expiresIn: 60 * 60 * 24 * 7,
       updateAge: 60 * 60 * 24,
     },
-    onAPIError: { errorURL: `${env.BETTER_AUTH_URL}/sign-in` },
+    onAPIError: { errorURL: `${env.BETTER_AUTH_URL}/login` },
     databaseHooks: {
       session: {
         create: {
@@ -65,6 +74,9 @@ function createAuth() {
               fetchGitHubUser,
               isOrgMember,
               recordSignIn,
+              findInvitation: findLiveInvitation,
+              acceptInvitation,
+              isRemoved: isRemovedFromWorkspace,
               org: env.GITHUB_ORG,
               bootstrapAdmins: env.BOOTSTRAP_ADMIN_LOGINS,
               log: logger,

@@ -2,6 +2,7 @@ import { getEnv } from "@/server/config/env";
 import type { GitHubGateway } from "@/server/github/gateway";
 import { logger, type Logger } from "@/server/log/logger";
 import { getPersonModel, getTeamModel } from "@/server/people/person.model";
+import { getInvitationModel } from "@/server/people/invitation.model";
 import { DEV_BYPASS_GITHUB_ID } from "@/server/people/people.service";
 import { recordSyncEvent } from "@/server/sync/sync-log";
 
@@ -63,11 +64,16 @@ export async function syncPeopleFromGitHub(
     }
 
     const memberIds = members.map((m) => m.id);
+    // People on the invite list are let in by the workspace, not by org membership: never deactivate them here.
+    const Invitations = await getInvitationModel();
+    const invited = await Invitations.find({ status: { $in: ["pending", "accepted"] } }, { githubId: 1, loginLower: 1 }).lean();
+    const invitedIds = invited.map((i) => i.githubId).filter((id): id is number => typeof id === "number");
+    const invitedLogins = invited.map((i) => new RegExp(`^${escapeRegex(i.loginLower)}$`, "i"));
     const deactivation = await People.updateMany(
       {
         isActive: true,
-        githubId: { $nin: [...memberIds, DEV_BYPASS_GITHUB_ID] },
-        login: { $nin: bootstrapAdmins.map((login) => new RegExp(`^${escapeRegex(login)}$`, "i")) },
+        githubId: { $nin: [...memberIds, ...invitedIds, DEV_BYPASS_GITHUB_ID] },
+        login: { $nin: [...bootstrapAdmins.map((login) => new RegExp(`^${escapeRegex(login)}$`, "i")), ...invitedLogins] },
       },
       { $set: { isActive: false, updatedBy: actor } },
     );

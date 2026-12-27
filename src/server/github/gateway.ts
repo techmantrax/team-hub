@@ -86,6 +86,8 @@ export interface GitHubGateway {
   org: string;
   listOrgMembers(): Promise<GhUser[]>;
   getUserName(login: string): Promise<string | null>;
+  /** A GitHub user by username, or null if no such account. */
+  getUser(login: string): Promise<GhUser | null>;
   listOrgTeams(): Promise<GhTeam[]>;
   listInstallationRepos(): Promise<GhRepo[]>;
   ensureLabel(owner: string, repo: string, label: LabelSpec): Promise<"created" | "exists">;
@@ -270,6 +272,16 @@ export function createOctokitGateway(org: string): GitHubGateway {
       }
       const members = await composePaginateRest(await octokit(), "GET /orgs/{org}/members", { org, per_page: 100 });
       return members.map((m) => ({ id: Number(m.id), login: m.login, avatarUrl: m.avatar_url ?? null }));
+    },
+
+    async getUser(login) {
+      try {
+        const { data } = await (await octokit()).request("GET /users/{username}", { username: login });
+        return { id: Number(data.id), login: data.login, avatarUrl: data.avatar_url ?? null };
+      } catch (error) {
+        if (statusOf(error) === 404) return null;
+        throw error;
+      }
     },
 
     async getUserName(login) {

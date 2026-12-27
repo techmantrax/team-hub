@@ -5,7 +5,7 @@ Mantra's Tech Workspace uses **one GitHub App** for two jobs:
 1. **Sign-in**: people log in with GitHub through the app's OAuth credentials.
 2. **Access and sync**: the app's installation syncs issues, comments, pull requests and CI status, and (on an org) checks membership.
 
-It works on an **organization** or a **personal account** (for example `techmantrax`, the "Tech at Mantra" account). On a personal account there is no member list: the account owner and `BOOTSTRAP_ADMIN_LOGINS` can sign in, until the workspace invite list (Phase 2) lets more people in.
+It works on an **organization** or a **personal account** (for example `techmantrax`, the "Tech at Mantra" account). On a personal account there is no member list: admins let people in from **Settings → Members** (the invite list). On an organization, its members can also sign in.
 
 Create **one app**. It serves the single deployment (Vercel production) and your laptop: a GitHub App can have several callback URLs, so both sign-ins work. Its one webhook URL points at the deployment. Note that local work with the app's values talks to the same real repos.
 
